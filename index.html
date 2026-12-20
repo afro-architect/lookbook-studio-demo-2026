@@ -67,7 +67,7 @@ h1.app-title{margin:0;font-size:26px;line-height:1.15;letter-spacing:-.01em}
 .mode[aria-selected="true"]{background:var(--ink);color:var(--paper)}
 .undo-row{display:flex;gap:8px}
 .undo-row .btn{flex:1}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.filters[hidden]{display:none}.filters .chip{border:2px solid var(--line);background:var(--paper);color:inherit;border-radius:999px;padding:3px 10px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.filters .chip small{opacity:.7}.filters .chip[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .tab{border:2px solid var(--ink);background:var(--paper);border-radius:10px;padding:7px 2px;font-weight:700;cursor:pointer;font-size:14px;line-height:1.15}
 .tab small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
 .tab[aria-selected="true"]{background:var(--ink);color:var(--paper)}
@@ -312,6 +312,7 @@ textarea:focus{border-color:var(--blue);outline:none}
       <div id="wearer"></div>
       <p class="help">Drag a piece onto the figure, or click it to add it. Click a piece on the figure to change its color, resize it, or remove it. Drag the blue corner to resize. The ✕ on a piece here removes it from the library.</p>
       <div class="tabs" role="tablist" aria-label="Kinds of pieces" id="catTabs"></div>
+      <div class="filters" id="catFilters" role="group" aria-label="Filter pieces"></div>
       <div class="tray" id="tray" role="tabpanel"></div>
       <input type="file" id="pieceFile" accept="image/png,image/svg+xml,image/jpeg,image/webp" multiple hidden>
       <div class="tools">
@@ -803,9 +804,53 @@ function renderTabs() {
   });
   $('#tray').setAttribute('aria-labelledby', 'tab-' + curCat);
 }
+var FILTERS = {
+  top: [['all', 'All'], ['sleeveless', 'Sleeveless'], ['short', 'Short sleeve'], ['long', 'Long sleeve']],
+  bottom: [['all', 'All'], ['skirt', 'Skirts'], ['trouser', 'Trousers'], ['shorts', 'Shorts']],
+  sleeve: [['all', 'All'], ['short', 'Short'], ['long', 'Long']]
+};
+var curFilter = {top:'all', bottom:'all', sleeve:'all'};
+function pieceKind(p) {
+  var txt = ((p.name || '') + ' ' + (p.tags || []).join(' ')).toLowerCase();
+  if (p.cat === 'top') {
+    if (/long sleeve|lantern|bishop|bell sleeve|three-quarter/.test(txt)) return 'long';
+    if (/short sleeve|cap sleeve|flutter|puff sleeve/.test(txt)) return 'short';
+    if (p.uploaded && !/sleeveless|halter|strapless|bustier|one-shoulder|off-shoulder|tank|cami/.test(txt)) return '';
+    return 'sleeveless';
+  }
+  if (p.cat === 'bottom') {
+    if (/short/.test(txt) && !/shortened/.test(txt)) return 'shorts';
+    if (/skirt|maxi|pencil|mermaid/.test(txt)) return 'skirt';
+    if (/trouser|pant|harem|wide leg|slim leg|jean|legging/.test(txt)) return 'trouser';
+    return '';
+  }
+  if (p.cat === 'sleeve') {
+    if (/long|lantern|bishop|three-quarter/.test(txt)) return 'long';
+    if (/cap|short|flutter|puff/.test(txt)) return 'short';
+    return '';
+  }
+  return '';
+}
+function renderFilters(vis) {
+  var F = $('#catFilters'); F.innerHTML = '';
+  var defs = FILTERS[curCat];
+  if (!defs) { F.hidden = true; return; }
+  F.hidden = false;
+  defs.forEach(function (d) {
+    var n = d[0] === 'all' ? vis.length : vis.filter(function (p) { return pieceKind(p) === d[0]; }).length;
+    var b = el('button', 'chip'); b.type = 'button'; b.dataset.filter = d[0];
+    b.setAttribute('aria-pressed', curFilter[curCat] === d[0]);
+    b.appendChild(document.createTextNode(d[1])); b.appendChild(el('small', '', String(n)));
+    F.appendChild(b);
+  });
+}
 function renderTray() {
   var T = $('#tray'); T.innerHTML = ''; var on = onBoardIds();
-  lib().filter(function (p) { return p.cat === curCat && (state.hidden || []).indexOf(p.id) < 0; }).forEach(function (p) {
+  var vis = lib().filter(function (p) { return p.cat === curCat && (state.hidden || []).indexOf(p.id) < 0; });
+  renderFilters(vis);
+  var fl = curFilter[curCat] || 'all';
+  if (fl !== 'all' && vis.filter(function (p) { return pieceKind(p) === fl; }).length === 0) T.appendChild(el('p', 'help small', 'No pieces here yet. Use the add tile below to upload one.'));
+  vis.filter(function (p) { return fl === 'all' || pieceKind(p) === fl; }).forEach(function (p) {
     var t = el('div', 'tile cat-' + p.cat);
     var b = el('button', 'piece-btn' + (p.placeholder ? ' ph' : '')); b.dataset.piece = p.id; b.dataset.on = on.indexOf(p.id) >= 0 ? '1' : '0';
     b.setAttribute('aria-label', 'Add ' + p.code + ' ' + p.name + (p.placeholder ? ' (placeholder art)' : '') + (on.indexOf(p.id) >= 0 ? ', on the figure' : ''));
@@ -894,6 +939,7 @@ $('#tray').addEventListener('click', function (e) {
   if (e.target.closest('#addPieces')) { $('#pieceFile').click(); return; }
   var b = e.target.closest('.piece-btn'); if (b) place(b.dataset.piece);
 });
+$('#catFilters').addEventListener('click', function (e) { var b = e.target.closest('[data-filter]'); if (!b) return; curFilter[curCat] = b.dataset.filter; renderTray(); });
 $('#catTabs').addEventListener('click', function (e) { var b = e.target.closest('.tab'); if (!b) return; curCat = b.dataset.cat; renderTabs(); renderTray(); });
 $('#catTabs').addEventListener('keydown', function (e) {
   if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
