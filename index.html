@@ -360,6 +360,7 @@ textarea:focus{border-color:var(--blue);outline:none}
     <div class="stage-bar">
       <input class="look-name" id="lookName" maxlength="60" aria-label="Name of this look" spellcheck="false">
       <label class="toggle"><input type="checkbox" id="figChk"> Figure</label>
+      <label class="toggle">Body <select id="bodySel" aria-label="Body type"><option value="s8">Size 8</option><option value="slim">Slim</option><option value="s14">Size 14</option><option value="s18">Size 18</option><option value="s22">Size 22</option><option value="hour">Hourglass</option><option value="apple">Apple</option><option value="pear">Pear</option></select></label>
       <label class="toggle" title="Draw the bottom over the top, like a tucked-in shirt"><input type="checkbox" id="tuckChk"> Tuck top in</label>
       <button class="btn send" id="saveLook">Save this look</button>
     </div>
@@ -483,6 +484,24 @@ var LIB0 = [
 ];
 
 var SLOT = {top:{cx:300, y:150, w:190}, bottom:{cx:300, y:366, w:220}, sleeve:{ax:221, ay:160, rot:7, w:86}};
+var BODIES = {
+  s8:{n:'Size 8', sh:1, bu:1, wa:1, hi:1},
+  slim:{n:'Slim', sh:0.93, bu:0.9, wa:0.86, hi:0.89},
+  s14:{n:'Size 14', sh:1.06, bu:1.18, wa:1.3, hi:1.25},
+  s18:{n:'Size 18', sh:1.1, bu:1.35, wa:1.55, hi:1.45},
+  s22:{n:'Size 22', sh:1.15, bu:1.55, wa:1.8, hi:1.65},
+  hour:{n:'Hourglass', sh:1.02, bu:1.18, wa:0.84, hi:1.18},
+  apple:{n:'Apple', sh:1.05, bu:1.2, wa:1.45, hi:1.04},
+  pear:{n:'Pear', sh:0.95, bu:0.95, wa:1.02, hi:1.3}
+};
+function bodyOf(board) { return BODIES[(board && board.body) || 's8'] || BODIES.s8; }
+function bodyW(b, key) { return key === 'top' ? b.bu * 0.7 + b.wa * 0.3 : key === 'bottom' ? b.hi * 0.7 + b.wa * 0.3 : 1; }
+function bodyScaleAt(b, y) {
+  var K = [[150, 1], [165, b.sh], [230, b.bu], [340, b.wa], [440, b.hi], [560, b.hi], [772, 1 + (b.hi - 1) * 0.5]];
+  if (y <= K[0][0]) return K[0][1];
+  for (var i = 1; i < K.length; i++) if (y <= K[i][0]) { var a = K[i - 1], c = K[i], u = (y - a[0]) / (c[0] - a[0]); return a[1] + (c[1] - a[1]) * u; }
+  return K[K.length - 1][1];
+}
 var CHECKS = [
   ['shape', 'Silhouette', 'Which pieces set the overall shape?', ['Peplum', 'Bustier', 'Cropped', 'Fitted bodice', 'Wide leg', 'Slim leg', 'Pencil', 'Mermaid flare', 'Harem', 'Maxi', 'Shorts']],
   ['focus', 'Focal point', 'What should people notice first, and which piece does it?', ['One-shoulder', 'Off-shoulder', 'Halter', 'Origami fold', 'Asymmetric drape', 'Deep V', 'Keyhole', 'Sweetheart neckline', 'Statement sleeve', 'Color', 'Print']],
@@ -651,18 +670,19 @@ function pieceInner(p, fill, mid) {
   if (mk && mk !== 'pending') out += '<mask id="' + mid + '" maskUnits="userSpaceOnUse" x="0" y="0" width="' + p.w + '" height="' + p.h + '"><image href="' + mk + '" width="' + p.w + '" height="' + p.h + '" preserveAspectRatio="none"/></mask><rect width="' + p.w + '" height="' + p.h + '" fill="' + fill + '" mask="url(#' + mid + ')"/>';
   return out + '<image href="' + p.src + '" width="' + p.w + '" height="' + p.h + '" preserveAspectRatio="none" style="mix-blend-mode:multiply"/>';
 }
-function transforms(key, it, p) {
+function transforms(key, it, p, board) {
+  var bd = bodyOf(board || state.board);
   if (key === 'top' || key === 'bottom') {
-    var sl = SLOT[key], s = (p.fitW || sl.w) / p.w * it.s, x = sl.cx - p.w * s / 2 + it.dx, y = sl.y + it.dy;
-    return ['translate(' + r2(x) + ' ' + r2(y) + ') scale(' + r4(s) + ')'];
+    var sl = SLOT[key], s = (p.fitW || sl.w) / p.w * it.s, sx = s * (it.sw || 1) * bodyW(bd, key), sy = s * (it.sh || 1), x = sl.cx - p.w * sx / 2 + it.dx, y = sl.y + it.dy;
+    return ['translate(' + r2(x) + ' ' + r2(y) + ') scale(' + r4(sx) + ' ' + r4(sy) + ')'];
   }
   if (key === 'sleeve') {
-    var L = SLOT.sleeve, sc = (p.fitW || L.w) / p.w * it.s, ax = p.w * 0.74, ay = p.h * 0.02;
-    var t = 'translate(' + r2(L.ax + it.dx) + ' ' + r2(L.ay + it.dy) + ') rotate(' + L.rot + ') scale(' + r4(sc) + ') translate(' + r2(-ax) + ' ' + r2(-ay) + ')';
+    var L = SLOT.sleeve, sc = (p.fitW || L.w) / p.w * it.s * (1 + (bd.sh - 1) * 0.6), ax = p.w * 0.74, ay = p.h * 0.02;
+    var t = 'translate(' + r2(300 + (L.ax - 300) * bd.sh + it.dx) + ' ' + r2(L.ay + it.dy) + ') rotate(' + L.rot + ') scale(' + r4(sc * (it.sw || 1)) + ' ' + r4(sc * (it.sh || 1)) + ') translate(' + r2(-ax) + ' ' + r2(-ay) + ')';
     return [t, 'translate(600 0) scale(-1 1) ' + t];
   }
   var s2 = (p.fitW ? p.fitW / p.w : 1) * it.s;
-  return ['translate(' + r2(it.x) + ' ' + r2(it.y) + ') scale(' + r4(s2) + ') translate(' + r2(-p.w / 2) + ' ' + r2(-p.h / 2) + ')'];
+  return ['translate(' + r2(it.x) + ' ' + r2(it.y) + ') scale(' + r4(s2 * (it.sw || 1)) + ' ' + r4(s2 * (it.sh || 1)) + ') translate(' + r2(-p.w / 2) + ' ' + r2(-p.h / 2) + ')'];
 }
 function r2(n) { return Math.round(n * 100) / 100; }
 function r4(n) { return Math.round(n * 10000) / 10000; }
@@ -670,6 +690,12 @@ function r4(n) { return Math.round(n * 10000) / 10000; }
 var FIG_L = 'M300 140 L290 140 L290 112 L300 112 Z M290 144 Q252 148 224 158 Q210 166 214 186 L227 238 Q236 300 248 366 Q226 420 222 470 L246 772 L282 772 L295 522 L300 520 L300 144 Z M222 162 Q205 168 204 192 L192 330 Q187 396 186 446 L201 448 Q206 396 211 334 L228 240 Z';
 var FIGURE = '<g class="figure" fill="#E9E6EE"><ellipse cx="300" cy="84" rx="24" ry="31"/><path d="' + FIG_L + '"/><path d="' + FIG_L + '" transform="translate(600 0) scale(-1 1)"/><ellipse cx="193" cy="458" rx="7" ry="12"/><ellipse cx="407" cy="458" rx="7" ry="12"/></g>';
 
+function warpPath(d, b) { return d.replace(/(-?\d+(?:\.\d+)?)[ ,](-?\d+(?:\.\d+)?)/g, function (m, x, y) { x = +x; y = +y; return r2(300 + (x - 300) * bodyScaleAt(b, y)) + ' ' + y; }); }
+function figureFor(board) {
+  var b = bodyOf(board); if (b === BODIES.s8) return FIGURE;
+  var d = warpPath(FIG_L, b), hl = r2(300 + (193 - 300) * bodyScaleAt(b, 458)), hr = r2(300 + (407 - 300) * bodyScaleAt(b, 458));
+  return '<g class="figure" fill="#E9E6EE"><ellipse cx="300" cy="84" rx="24" ry="31"/><path d="' + d + '"/><path d="' + d + '" transform="translate(600 0) scale(-1 1)"/><ellipse cx="' + hl + '" cy="458" rx="7" ry="12"/><ellipse cx="' + hr + '" cy="458" rx="7" ry="12"/></g>';
+}
 function boardMarkup(placed, board, P) {
   var defs = '', body = '';
   body += '<rect width="600" height="800" fill="' + esc(board.bg) + '"/>';
@@ -682,7 +708,7 @@ function boardMarkup(placed, board, P) {
       body += '<rect width="600" height="800" fill="url(#' + P + 'bgp)" opacity="' + op + '"/>';
     } else body += '<image href="' + bm.src + '" width="600" height="800" preserveAspectRatio="xMidYMid ' + (board.bgFit === 'contain' ? 'meet' : 'slice') + '" opacity="' + op + '"/>';
   }
-  if (board.figure) body += FIGURE;
+  if (board.figure) body += figureFor(board);
   var order = board.tuck ? ['sleeve', 'top', 'bottom'] : ['bottom', 'sleeve', 'top'];
   var items = order.filter(function (k) { return placed[k]; }).map(function (k) { return [k, placed[k]]; });
   placed.details.forEach(function (d) { items.push(['d:' + d.uid, d]); });
@@ -692,7 +718,7 @@ function boardMarkup(placed, board, P) {
     var ks = P + key.replace(':', '-'), pid = 'p-' + ks;
     if (usesPat(it.st)) defs += patDef(pid, it.st);
     var fill = fillOf(it.st, pid);
-    var inner = transforms(key, it, p).map(function (t, i) { return '<g transform="' + t + '" data-i="' + i + '">' + pieceInner(p, fill, 'm-' + ks + '-' + i) + '</g>'; }).join('');
+    var inner = transforms(key, it, p, board).map(function (t, i) { return '<g transform="' + t + '" data-i="' + i + '">' + pieceInner(p, fill, 'm-' + ks + '-' + i) + '</g>'; }).join('');
     body += '<g class="piece" data-key="' + key + '" tabindex="0" role="button" aria-label="' + esc(p.code + ' ' + p.name) + '">' + inner + '</g>';
   });
   return '<defs>' + defs + '</defs>' + body;
@@ -984,6 +1010,8 @@ function renderInspector() {
 
     var zc = el('div', 'card'); zc.appendChild(el('h3', '', 'Size and position'));
     zc.appendChild(rangeRow('Size', 'size', 0.3, 2, 0.01, it.s, function (v) { return Math.round(v * 100) + '%'; }));
+    zc.appendChild(rangeRow('Width', 'sw', 0.5, 1.8, 0.01, it.sw || 1, function (v) { return Math.round(v * 100) + '%'; }));
+    zc.appendChild(rangeRow('Height', 'sh', 0.5, 1.8, 0.01, it.sh || 1, function (v) { return Math.round(v * 100) + '%'; }));
     var rr = el('div', 'row'); var rs = el('button', 'btn quiet small', 'Reset size and place'); rs.dataset.act = 'reset'; rr.appendChild(rs);
     if (p.cat === 'detail') { var dup = el('button', 'btn quiet small', 'Add another'); dup.dataset.act = 'dup'; rr.appendChild(dup); }
     zc.appendChild(rr);
@@ -991,7 +1019,7 @@ function renderInspector() {
     I.appendChild(zc);
   } else {
     var e0 = el('div', 'card'); e0.appendChild(el('h2', '', 'Style a piece'));
-    e0.appendChild(el('p', '', 'Click a piece on the figure to change its color, add a print, or resize it.'));
+    e0.appendChild(el('p', '', 'Click a piece on the figure to change its color, add a print, or change its size, width, and height.'));
     I.appendChild(e0);
   }
   var b = state.board, bc = el('div', 'card'); bc.appendChild(el('h3', '', 'Board background'));
@@ -1020,7 +1048,7 @@ $('#inspector').addEventListener('click', function (e) {
   if (d.pat && it) { it.st.pat = d.pat; if (d.pat !== 'solid' && it.st.c2.toUpperCase() === it.st.fill.toUpperCase()) it.st.c2 = it.st.fill === '#1C1C20' ? '#FFFFFF' : '#1C1C20'; done(d.pat === 'solid' ? 'Print removed.' : 'Print changed.'); return; }
   if (d.print && it) { it.st.pat = 'print'; it.st.img = d.print; done('Your print is on.'); return; }
   if (d.act === 'remove') { removeSel(); return; }
-  if (d.act === 'reset' && it) { it.s = 1; if (selected.indexOf('d:') === 0) { var p = pieceById(it.id), pos = (p && p.pos) || {x:300, y:300}; it.x = pos.x; it.y = pos.y; } else { it.dx = 0; it.dy = 0; } done('Size and place reset.'); return; }
+  if (d.act === 'reset' && it) { it.s = 1; it.sw = 1; it.sh = 1; if (selected.indexOf('d:') === 0) { var p = pieceById(it.id), pos = (p && p.pos) || {x:300, y:300}; it.x = pos.x; it.y = pos.y; } else { it.dx = 0; it.dy = 0; } done('Size and place reset.'); return; }
   if (d.act === 'dup' && it) { var uid = state.uid++, cp = JSON.parse(JSON.stringify(it)); cp.uid = uid; cp.x += 24; cp.y += 12; state.placed.details.push(cp); selected = 'd:' + uid; done('Added another. Drag it into place.'); return; }
   if (d.act === 'uploadPrint') { $('#printFile').click(); return; }
   if (d.act === 'uploadBg') { $('#bgFile').click(); return; }
@@ -1035,6 +1063,8 @@ $('#inspector').addEventListener('input', function (e) {
     if (t.dataset.range === 'scale' && it) it.st.scale = v;
     else if (t.dataset.range === 'angle' && it) it.st.angle = v;
     else if (t.dataset.range === 'size' && it) it.s = v;
+    else if (t.dataset.range === 'sw' && it) it.sw = v;
+    else if (t.dataset.range === 'sh' && it) it.sh = v;
     else if (t.dataset.range === 'fade') state.board.bgFade = v;
     renderBoard(); return;
   }
@@ -1291,6 +1321,7 @@ document.addEventListener('keydown', function (e) {
 $('#lookName').addEventListener('input', function (e) { state.name = e.target.value; save(); });
 $('#lookName').addEventListener('change', function () { commit(); });
 $('#figChk').addEventListener('change', function (e) { state.board.figure = e.target.checked; commit(); renderBoard(); });
+$('#bodySel').addEventListener('change', function (e) { state.board.body = e.target.value; commit(); renderBoard(); say('Body type: ' + bodyOf(state.board).n + '. Pieces scale to match. Fine-tune with Width and Height.'); });
 $('#tuckChk').addEventListener('change', function (e) { state.board.tuck = e.target.checked; commit(); renderBoard(); say(e.target.checked ? 'Top tucked in.' : 'Top over the bottom.'); });
 $('#clearBtn').addEventListener('click', function () {
   state.placed = {top:null, bottom:null, sleeve:null, details:[]}; selected = null; commit(); renderAll(); say('Figure cleared. Ctrl+Z brings it back.');
@@ -1339,7 +1370,7 @@ function fitThumbs(root) {
   });
 }
 function renderAll() {
-  $('#lookName').value = state.name || ''; $('#figChk').checked = !!state.board.figure; $('#tuckChk').checked = !!state.board.tuck;
+  $('#lookName').value = state.name || ''; $('#figChk').checked = !!state.board.figure; $('#bodySel').value = state.board.body || 's8'; $('#tuckChk').checked = !!state.board.tuck;
   renderTabs(); renderTray(); renderBoard(); renderInspector(); renderLooks(); renderWearer();
   if (mode === 'planner') { renderReflect(); renderDetLib(); }
   if (mode === 'lookbook') renderLb();
@@ -1369,7 +1400,7 @@ var LB_CSS = '.lb-page{container-type:inline-size;display:grid;grid-template-col
 '.lbp-words{padding:20px 24px;display:flex;flex-direction:column;gap:12px;min-width:0}' +
 '.lay-stack .lbp-pics,.lay-top .lbp-pics{padding:14px 14px 0}.lay-top .lbp-pics{padding:0 14px 14px}' +
 '.lay-side,.lay-over{--ih:var(--ph)}' +
-'.lay-side{flex-direction:row;align-items:stretch}.lay-side .lbp-pics{flex:1 1 55%;align-content:center;padding:14px}.lay-side .lbp-words{flex:1 1 45%;justify-content:center}' +
+'.lay-side{flex-direction:row;align-items:stretch}.lay-side .lbp-pics{flex:0 0 calc(50% - 7px);align-content:center;padding:14px 0 14px 14px}.lay-side .lbp-words{flex:1 1 0;justify-content:center}' +
 '.lay-over .lbp-pics{flex:1}.lay-over .lbp-words{position:absolute;left:0;right:0;bottom:0;padding-top:70px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.62));color:#fff}' +
 '.lay-words{justify-content:center}' +
 '.lw{margin:0;overflow-wrap:anywhere}.sz-s{--k:.78}.sz-m{--k:1}.sz-l{--k:1.35}.sz-xl{--k:1.85}' +
@@ -1381,7 +1412,7 @@ var LB_CSS = '.lb-page{container-type:inline-size;display:grid;grid-template-col
 '.lw-b{display:inline-block;padding:.6em 1.25em;border:2px solid currentColor;border-radius:999px;font-weight:700;text-decoration:none;color:inherit;font-size:calc(15px * var(--k));letter-spacing:.01em}' +
 '.lw-a{color:inherit;text-decoration:underline;text-underline-offset:3px;font-weight:700;font-size:calc(17px * var(--k))}' +
 '.al-center{text-align:center}.al-right{text-align:right}' +
-'@container (max-width:640px){.lbp{grid-column:1/-1!important}.lay-side{flex-direction:column}.h-xl{--ph:420px}}';
+'@container (max-width:640px){.lbp{grid-column:1/-1!important}.lay-side{flex-direction:column}.lay-side .lbp-pics{flex:none;padding:14px}.h-xl{--ph:420px}}';
 
 var lbSel = null, lbArmed = null, lbPreview = false, lbTab = 'pics', lbMenu = false, lbDrag = null;
 function lbUid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
