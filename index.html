@@ -363,6 +363,7 @@ textarea:focus{border-color:var(--blue);outline:none}
       <label class="toggle">Body <select id="bodySel" aria-label="Body type"><option value="s8">Size 8</option><option value="slim">Slim</option><option value="s14">Size 14</option><option value="s18">Size 18</option><option value="s22">Size 22</option><option value="hour">Hourglass</option><option value="apple">Apple</option><option value="pear">Pear</option></select></label>
       <label class="toggle" title="Draw the bottom over the top, like a tucked-in shirt"><input type="checkbox" id="tuckChk"> Tuck top in</label>
       <button class="btn send" id="saveLook">Save this look</button>
+      <button class="btn quiet" id="saveNewLook" title="Keep the saved version and add this as a second look">Save as new look</button>
     </div>
     <div class="mat" id="mat">
       <svg id="board" viewBox="0 0 600 800" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Your look"></svg>
@@ -1171,9 +1172,17 @@ function renderLooks() {
 $('#saveLook').addEventListener('click', function () {
   var P = state.placed; if (!P.top && !P.bottom && !P.sleeve && !P.details.length) { say('Add some pieces first.'); return; }
   var nm = state.name && state.name !== 'Untitled look' ? state.name : 'Look ' + (state.looks.length + 1);
-  state.looks.push({id:lbUid('lk'), name:nm, placed:JSON.parse(JSON.stringify(P)), board:JSON.parse(JSON.stringify(state.board))});
-  save(); renderLooks(); say(nm + ' saved. Try another combination.');
+  var idx = -1; state.looks.forEach(function (l, n) { if (l.id === state.lookId) idx = n; });
+  if (idx >= 0) {
+    var cur = state.looks[idx]; cur.placed = JSON.parse(JSON.stringify(P)); cur.board = JSON.parse(JSON.stringify(state.board));
+    if (state.name && state.name !== 'Untitled look') cur.name = state.name;
+    save(); renderLooks(); if (mode === 'lookbook') renderLb(); say(cur.name + ' updated. Lookbook pages that use it show the new version.'); return;
+  }
+  var nl = {id:lbUid('lk'), name:nm, placed:JSON.parse(JSON.stringify(P)), board:JSON.parse(JSON.stringify(state.board))};
+  state.looks.push(nl); state.lookId = nl.id;
+  save(); renderLooks(); say(nm + ' saved. Click Save again to update it, or Save as new look to keep both.');
 });
+$('#saveNewLook').addEventListener('click', function () { state.lookId = null; $('#saveLook').click(); });
 $('#looks').addEventListener('click', function (e) {
   var x = e.target.closest('[data-del-look]');
   if (x) { var i = +x.dataset.delLook, nm = state.looks[i].name; state.looks.splice(i, 1); save(); renderLooks(); say(nm + ' deleted.'); return; }
@@ -1181,7 +1190,7 @@ $('#looks').addEventListener('click', function (e) {
   if (mk) { var lk0 = state.looks[+mk.dataset.mkPage]; makeLookPage(lk0); setMode('lookbook', true); say(lk0.name + ' page made. The cover has a button to it, and it links back.'); return; }
   var b = e.target.closest('[data-look]'); if (!b) return;
   var lk = state.looks[+b.dataset.look];
-  state.placed = JSON.parse(JSON.stringify(lk.placed)); state.board = JSON.parse(JSON.stringify(lk.board)); state.name = lk.name; selected = null;
+  state.placed = JSON.parse(JSON.stringify(lk.placed)); state.board = JSON.parse(JSON.stringify(lk.board)); state.name = lk.name; state.lookId = lk.id; selected = null;
   commit(); renderAll(); say(lk.name + ' is on the figure. Ctrl+Z goes back.');
 });
 
@@ -1324,7 +1333,7 @@ $('#figChk').addEventListener('change', function (e) { state.board.figure = e.ta
 $('#bodySel').addEventListener('change', function (e) { state.board.body = e.target.value; commit(); renderBoard(); say('Body type: ' + bodyOf(state.board).n + '. Pieces scale to match. Fine-tune with Width and Height.'); });
 $('#tuckChk').addEventListener('change', function (e) { state.board.tuck = e.target.checked; commit(); renderBoard(); say(e.target.checked ? 'Top tucked in.' : 'Top over the bottom.'); });
 $('#clearBtn').addEventListener('click', function () {
-  state.placed = {top:null, bottom:null, sleeve:null, details:[]}; selected = null; commit(); renderAll(); say('Figure cleared. Ctrl+Z brings it back.');
+  state.placed = {top:null, bottom:null, sleeve:null, details:[]}; state.lookId = null; selected = null; commit(); renderAll(); say('Figure cleared. Ctrl+Z brings it back.');
 });
 
 /* ---------- files ---------- */
@@ -1539,13 +1548,14 @@ function renderLbTray() {
       b.setAttribute('aria-label', 'Add picture: ' + it.name);
       var im = el('img'); im.src = it.src; im.alt = ''; im.draggable = false; b.appendChild(im); b.appendChild(el('span', '', it.name)); t.appendChild(b);
       if (it.del) { var x = el('button', 'img-del', '\u2715'); x.dataset.delLb = it.del; x.setAttribute('aria-label', 'Delete ' + it.name); t.appendChild(x); }
+      if (it.delLook) { var xl = el('button', 'img-del', '\u2715'); xl.dataset.delLookLb = it.delLook; xl.setAttribute('aria-label', 'Delete ' + it.name); t.appendChild(xl); }
       g.appendChild(t);
     });
     if (extra) g.appendChild(extra);
     A.appendChild(g);
     if (!items.length && empty) A.appendChild(el('p', 'help small', empty));
   }
-  group('Saved looks', state.looks.map(function (lk) { return {ref:'look:' + lk.id, src:lookSrc(lk), name:lk.name}; }), 'Save looks in the Fitting room. They show up here, ready to drop.');
+  group('Saved looks', state.looks.map(function (lk) { return {ref:'look:' + lk.id, src:lookSrc(lk), name:lk.name, delLook:lk.id}; }), 'Save looks in the Fitting room. They show up here, ready to drop.');
   var up = el('button', 'add-tile lb-add'); up.dataset.act = 'lbUpload'; up.appendChild(document.createTextNode('+ Upload')); up.appendChild(el('span', '', 'A downloaded look, a photo, or a sketch'));
   group('Your uploads', Object.keys(MEDIA).filter(function (k) { return MEDIA[k].kind === 'lb'; }).map(function (k) { return {ref:'up:' + k, src:MEDIA[k].src, name:MEDIA[k].name, del:k}; }), '', up);
   group('Detail library', Object.keys(MEDIA).filter(function (k) { return MEDIA[k].kind === 'det'; }).map(function (k) { return {ref:'det:' + k, src:MEDIA[k].src, name:MEDIA[k].term}; }), 'Add detail pictures in the Garment planner.');
@@ -1733,6 +1743,13 @@ $('#lbSide').addEventListener('click', function (e) {
   if (suppressClick) return;
   var d0 = e.target.closest('[data-del-lb]');
   if (d0) { var id = d0.dataset.delLb, nm = MEDIA[id].name; delete MEDIA[id]; lbState().pages.forEach(function (pg) { pg.panels.forEach(function (pn) { pn.imgs = pn.imgs.filter(function (r) { return r !== 'up:' + id; }); }); }); saveMedia(); commit(); renderLb(); say(nm + ' deleted.'); return; }
+  var dl = e.target.closest('[data-del-look-lb]');
+  if (dl) {
+    var lid = dl.dataset.delLookLb, kept = state.looks.filter(function (l) { return l.id !== lid; }), gone = state.looks.filter(function (l) { return l.id === lid; })[0];
+    state.looks = kept; if (state.lookId === lid) state.lookId = null;
+    lbState().pages.forEach(function (pg) { pg.panels.forEach(function (pn) { pn.imgs = pn.imgs.filter(function (r) { return r !== 'look:' + lid; }); }); });
+    commit(); renderLb(); renderLooks(); say((gone ? gone.name : 'Look') + ' deleted. To remove its page, select the page and use Delete page.'); return;
+  }
   var dw = e.target.closest('[data-del-word]');
   if (dw) { var lb = lbState(); lb.words = lb.words.filter(function (w) { return w.id !== dw.dataset.delWord; }); commit(); renderLb(); say('Words deleted.'); return; }
   if (e.target.closest('[data-act="lbUpload"]')) { $('#lbFile').click(); return; }
