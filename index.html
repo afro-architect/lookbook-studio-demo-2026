@@ -67,7 +67,7 @@ h1.app-title{margin:0;font-size:26px;line-height:1.15;letter-spacing:-.01em}
 .mode[aria-selected="true"]{background:var(--ink);color:var(--paper)}
 .undo-row{display:flex;gap:8px}
 .undo-row .btn{flex:1}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.filters[hidden]{display:none}.filters .chip{border:2px solid var(--line);background:var(--paper);color:inherit;border-radius:999px;padding:3px 10px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.filters .chip small{opacity:.7}.filters .chip[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}#lbTech input{width:100%;box-sizing:border-box;padding:6px 8px;border:2px solid var(--line);border-radius:8px;font:inherit;margin:2px 0 8px;background:var(--paper);color:inherit}#lbTech .maker{display:flex;flex-direction:column}.filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.filters[hidden]{display:none}.filters .chip{border:2px solid var(--line);background:var(--paper);color:inherit;border-radius:999px;padding:3px 10px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.filters .chip small{opacity:.7}.filters .chip[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .tab{border:2px solid var(--ink);background:var(--paper);border-radius:10px;padding:7px 2px;font-weight:700;cursor:pointer;font-size:14px;line-height:1.15}
 .tab small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
 .tab[aria-selected="true"]{background:var(--ink);color:var(--paper)}
@@ -294,8 +294,24 @@ textarea:focus{border-color:var(--blue);outline:none}
     <div class="undo-row"><button class="btn quiet" id="undoBtn" title="Undo (Ctrl+Z)" disabled>&#x21B6; Undo</button><button class="btn quiet" id="redoBtn" title="Redo (Ctrl+Shift+Z)" disabled>Redo &#x21B7;</button></div>
     <div id="lbSide" style="display:flex;flex-direction:column;gap:12px">
       <p class="help">Drag pictures and words into the panels, or click one and then a panel. Click a panel to size it. Click words to edit them or link them to another page.</p>
-      <div class="tabs" role="tablist" id="lbTabs" aria-label="What to add" style="grid-template-columns:1fr 1fr"><button class="tab" role="tab" data-lbtab="pics" aria-selected="true">Pictures</button><button class="tab" role="tab" data-lbtab="words" aria-selected="false">Words</button></div>
+      <div class="tabs" role="tablist" id="lbTabs" aria-label="What to add" style="grid-template-columns:1fr 1fr 1fr"><button class="tab" role="tab" data-lbtab="pics" aria-selected="true">Pictures</button><button class="tab" role="tab" data-lbtab="words" aria-selected="false">Words</button><button class="tab" role="tab" data-lbtab="tech" aria-selected="false">Technical</button></div>
       <div id="lbPics" role="tabpanel" aria-label="Pictures"></div>
+      <div id="lbTech" role="tabpanel" aria-label="Technical" hidden>
+        <div class="maker">
+          <p class="help small">Make a technical page for one garment: front and back flats, pattern pieces, and assembly steps. Pick a design from your pattern inventory to fill in what is known.</p>
+          <label for="tcName" class="q">Garment</label>
+          <input id="tcName" list="tcList" placeholder="Pick a design or type a name" autocomplete="off">
+          <datalist id="tcList"></datalist>
+          <label for="tcNo" class="q">Pattern or style number</label>
+          <input id="tcNo" autocomplete="off">
+          <label for="tcFab" class="q">Fabric</label>
+          <input id="tcFab" autocomplete="off">
+          <label for="tcSizes" class="q">Sizes</label>
+          <input id="tcSizes" autocomplete="off">
+          <button class="btn" id="tcMake">Make a technical page</button>
+        </div>
+        <div id="lbTechDraw"></div>
+      </div>
       <div id="lbWords" role="tabpanel" aria-label="Words" hidden>
         <div class="maker" id="lbMaker">
           <label for="lbWordIn" class="q">Write new words</label>
@@ -1584,10 +1600,11 @@ function renderLb() {
 }
 function renderLbTray() {
   document.querySelectorAll('#lbTabs .tab').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.lbtab === lbTab); });
-  $('#lbPics').hidden = lbTab !== 'pics'; $('#lbWords').hidden = lbTab !== 'words';
+  $('#lbPics').hidden = lbTab !== 'pics'; $('#lbWords').hidden = lbTab !== 'words'; $('#lbTech').hidden = lbTab !== 'tech';
   var A = $('#lbPics'); A.innerHTML = '';
-  function group(title, items, empty, extra) {
-    A.appendChild(el('h3', 'lb-gh', title));
+  function group(title, items, empty, extra, host) {
+    var H = host || A;
+    H.appendChild(el('h3', 'lb-gh', title));
     var g = el('div', 'lb-items');
     items.forEach(function (it) {
       var t = el('div', 'tile'), b = el('button', 'lb-item'); b.dataset.ref = it.ref; b.setAttribute('aria-pressed', !!(lbArmed && lbArmed.t === 'img' && lbArmed.ref === it.ref));
@@ -1598,14 +1615,17 @@ function renderLbTray() {
       g.appendChild(t);
     });
     if (extra) g.appendChild(extra);
-    A.appendChild(g);
-    if (!items.length && empty) A.appendChild(el('p', 'help small', empty));
+    H.appendChild(g);
+    if (!items.length && empty) H.appendChild(el('p', 'help small', empty));
   }
   group('Saved looks', state.looks.map(function (lk) { return {ref:'look:' + lk.id, src:lookSrc(lk), name:lk.name, delLook:lk.id}; }), 'Save looks in the Fitting room. They show up here, ready to drop.');
   var up = el('button', 'add-tile lb-add'); up.dataset.act = 'lbUpload'; up.appendChild(document.createTextNode('+ Upload')); up.appendChild(el('span', '', 'A downloaded look, a photo, or a sketch'));
   group('Your uploads', Object.keys(MEDIA).filter(function (k) { return MEDIA[k].kind === 'lb'; }).map(function (k) { return {ref:'up:' + k, src:MEDIA[k].src, name:MEDIA[k].name, del:k}; }), '', up);
   group('Detail library', Object.keys(MEDIA).filter(function (k) { return MEDIA[k].kind === 'det'; }).map(function (k) { return {ref:'det:' + k, src:MEDIA[k].src, name:MEDIA[k].term}; }), 'Add detail pictures in the Garment planner.');
   group('Library pieces', lib().filter(function (p) { return (state.hidden || []).indexOf(p.id) < 0; }).map(function (p) { return {ref:'piece:' + p.id, src:pieceSrc(p), name:p.code + ' ' + p.name}; }));
+  var TD = $('#lbTechDraw'); TD.innerHTML = '';
+  var up2 = el('button', 'add-tile lb-add'); up2.dataset.act = 'lbUpload'; up2.appendChild(document.createTextNode('+ Upload')); up2.appendChild(el('span', '', 'Technical flats, pattern sheets, or assembly diagrams'));
+  group('Technical drawings', Object.keys(MEDIA).filter(function (k) { return MEDIA[k].kind === 'lb'; }).map(function (k) { return {ref:'up:' + k, src:MEDIA[k].src, name:MEDIA[k].name, del:k}; }), 'Upload your flats and pattern sheets here, then drop them into the technical page panels.', up2, TD);
   var WT = $('#lbWordTray'); WT.innerHTML = ''; var lb = lbState(), n = 0;
   lb.words.forEach(function (w) {
     if (wordHome(w.id)) return; n++;
@@ -1749,6 +1769,63 @@ function newPage(kind) {
   }
   lb.pages.push(pg); lb.cur = pg.id; lbSel = null; lbMenu = false; commit(); renderLb(); say(pg.name + ' added. It links back to ' + first.name + '.');
 }
+var TECH_INV = [
+  {n:'01', t:'Halter Back Deep V Origami Romper', sheet:'E', sizes:'XS to XL', pieces:['Front bodice (cut 2), deep V with keyhole cutout', 'Back neck / halter strap (cut 2)', 'Waistband (cut 2)', 'Flared peplum panel (cut 2 on fold)', 'Tailored front shorts (cut 2)', 'Tailored back shorts (cut 2)', 'Legend: grainline, seam allowance, cutting sizes'], steps:['Bodice and keyhole: keyhole cutout facing, folded origami details, deep V neck finish, attach halter straps.', 'Peplum and shorts: baste and join the shorts, front pleats, waist darts.', 'Final assembly: waist seam, insert invisible back zipper, finish the peplum, hem.']},
+  {n:'02', t:'Asymmetrical Fold Tailored Jumpsuit', sizes:'XS to XL'},
+  {n:'03', t:'Portrait Collar Sculpted Jumpsuit', sizes:'XS to XL'},
+  {n:'04', t:'Shimmery Sunburst Pleated Harem Jumpsuit', sizes:'XS to XL'},
+  {n:'05', t:'Off-Shoulder Shawl Collar Palazzo Jumpsuit', sheet:'F', no:'2046', fab:'Drapey crepe, Tencel, wool blend', sizes:'4 to 18', pieces:['A. Off-shoulder shawl collar', 'B. Surplice bodice front', 'C. Bodice back', 'D. Front trouser, wide palazzo', 'E. Back trouser, wide palazzo', 'F. Pocket bag', 'G. Waistband casing']},
+  {n:'06', t:'Deep V Wrap Drape Jumpsuit', sizes:'XS to XL'},
+  {n:'07', t:'Deep V Wrap Starburst Peplum Jumpsuit', sizes:'XS to XL'},
+  {n:'08', t:'Knife-Pleated Jabot Blouse and Trouser', sizes:'XS to XL'},
+  {n:'09', t:'Open Decolletage Chambray Harem Jumpsuit', sheet:'G', no:'3208', pieces:['Halter bodice', 'Midriff band', 'Full harem trouser leg', 'Ankle cuff', 'Neck strap / binding']},
+  {n:'10', t:'Box-Pleated Sweetheart Jumpsuit', sizes:'XS to XL'},
+  {n:'11', t:'Radiating Fan Collar Jumpsuit', sizes:'XS to XL'},
+  {n:'12', t:'Asymmetrical One-Shoulder Drape Jumpsuit', sizes:'XS to XL'},
+  {n:'13', t:'Architectural Origami Fold Crimson Jumpsuit', sheet:'H', no:'2026-A', pieces:['Origami bodice front', 'Bodice back', 'Peplum flounce', 'Trouser front', 'Trouser back', 'Bodice facings'], note:'Seam allowances of 1.5 cm are included.'},
+  {n:'14', t:'Cross-Over Silk Stole Bodice Jumpsuit', sizes:'XS to XL'},
+  {n:'15', t:'Tulip Sweetheart Bustier Jumpsuit', sizes:'XS to XL'},
+  {n:'16', t:'Knife-Pleated Mock Neck Jabot Jumpsuit', sizes:'XS to XL'},
+  {n:'17', t:'Fan-Pleated High Neck Jumpsuit', sheet:'I', no:'204', pieces:['High stand collar', 'Sunburst-pleated front bodice', 'Back bodice', 'Bishop sleeve', 'Cuff', 'Wide-leg trousers, front', 'Wide-leg trousers, back']},
+  {n:'18', t:'Box-Pleated Sculpted V Trench Jumpsuit', sizes:'XS to XL'},
+  {n:'19', t:'1930s Pleated Cap Sleeve Jumpsuit', sizes:'XS to XL'},
+  {n:'20', t:'High Cowl Lantern Sleeve Jumpsuit', sizes:'XS to XL'}
+];
+function techInv(name) { name = (name || '').trim().toLowerCase(); for (var i = 0; i < TECH_INV.length; i++) { var d = TECH_INV[i]; if (name === d.n + ' ' + d.t.toLowerCase() || name === d.t.toLowerCase()) return d; } return null; }
+(function () {
+  var dl = $('#tcList'); TECH_INV.forEach(function (d) { var o = document.createElement('option'); o.value = d.n + ' ' + d.t; dl.appendChild(o); });
+  $('#tcName').addEventListener('change', function () {
+    var d = techInv(this.value); if (!d) return;
+    this.value = d.t;
+    if (d.no) $('#tcNo').value = d.no; if (d.fab) $('#tcFab').value = d.fab; if (d.sizes) $('#tcSizes').value = d.sizes;
+  });
+})();
+function makeTechPage() {
+  var name = $('#tcName').value.trim(); if (!name) { say('Pick or type a garment first.'); $('#tcName').focus(); return; }
+  var d = techInv(name); if (d) name = d.t;
+  var no = $('#tcNo').value.trim(), fab = $('#tcFab').value.trim(), sz = $('#tcSizes').value.trim();
+  var lb = lbState(), cover = lb.pages[0];
+  var pg = {id:lbUid('pg'), name:'Technical: ' + name, bg:'#FFFFFF', fontH:cover.fontH, fontP:cover.fontP, panels:[]};
+  var spec = [no ? 'Pattern no. ' + no : '', fab ? 'Fabric: ' + fab : '', sz ? 'Sizes: ' + sz : ''].filter(Boolean).join('. ');
+  var hero = PN({w:12, h:'m', bg:'#F6F2EA', layout:'words'});
+  hero.words = [W(lb, 's', 'Technical sheet'), W(lb, 'h', name, {size:'l'}), W(lb, 'p', spec || 'Add the pattern number, fabric, and sizes.'), W(lb, 'b', 'Back to ' + cover.name, {go:'page:' + cover.id})];
+  var fr = PN({w:6, h:'l', layout:'top'}); fr.words = [W(lb, 's', 'Front technical flat'), W(lb, 'p', 'Drop the front flat here.', {size:'s'})];
+  var bk = PN({w:6, h:'l', layout:'top'}); bk.words = [W(lb, 's', 'Back technical flat'), W(lb, 'p', 'Drop the back flat here.', {size:'s'})];
+  var pcs = PN({w:6, h:'l', bg:'#E4EAF1', layout:'top'});
+  pcs.words = [W(lb, 's', 'Pattern pieces and cutting guide'), W(lb, 'ul', d && d.pieces ? d.pieces.join('\n') : 'Front bodice (cut 2)\nBack bodice (cut 2)\nList each piece and how many to cut'), W(lb, 'p', 'Drop the pattern sheet here.', {size:'s'})];
+  var steps = PN({w:6, h:'l', bg:'#E4EAF1', layout:'top'});
+  steps.words = [W(lb, 's', 'Assembly steps'), W(lb, 'ul', (d && d.steps ? d.steps : ['Step 1: Bodice and neckline', 'Step 2: Body and skirt or trousers', 'Step 3: Final assembly, closure, and hem']).join('\n')), W(lb, 'p', 'Drop the assembly diagram here.', {size:'s'})];
+  var notes = PN({w:12, h:'s', layout:'words'});
+  notes.words = [W(lb, 's', 'Notes'), W(lb, 'p', (d && d.note ? d.note + ' ' : '') + 'The sheets are references, not graded patterns. Start from a full-size pattern that fits, and test the fit in spare cloth.', {size:'s'})];
+  var foot = PN({w:12, h:'s', bg:'#1C1C20', layout:'words'});
+  foot.words = [W(lb, 'a', 'Back to the top', {go:'panel:' + hero.id, align:'center'})];
+  pg.panels = [hero, fr, bk, pcs, steps, notes, foot]; lb.pages.push(pg);
+  var cp = cover.panels.filter(function (p) { return p.role === 'contents'; })[0] || cover.panels[cover.panels.length - 1];
+  if (cp) cp.words.push(W(lb, 'b', 'Technical: ' + name, {go:'page:' + pg.id}));
+  lb.cur = pg.id; lbSel = null; lbMenu = false; commit(); renderLb();
+  say('Technical page made for ' + name + '. It links back to ' + cover.name + '. Drop your flats and sheets into the panels.');
+}
+$('#tcMake').addEventListener('click', makeTechPage);
 function techLine(p) { var m = /^(\d{2})[TB]$/.exec(p.code || ''), n = m ? +m[1] : 0; return p.code + ' ' + p.name + (n >= 1 && n <= 26 ? ' (technical sheet, page ' + (14 + n) + ')' : ''); }
 function makeLookPage(lk) {
   var lb = lbState(), cover = lb.pages[0], a = state.ux.about || {};
