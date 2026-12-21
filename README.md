@@ -100,3 +100,7 @@ The Fitting room figure is a lit mannequin built from shapes: swept spheres for 
 ## Phones: the Colors and sizes button
 
 In the Fitting room on a phone, tap Colors and sizes (bottom right) to open the color, print and size controls in a panel at the bottom of the screen. The figure stays visible above it. Tap Close to put it away. On a wide screen the controls stay beside the figure as before.
+
+## Body features (optional)
+
+Under the size menus, Body features lets you add things people want to check a garment against, such as soft upper arms, a lower belly fold, a rounded mid-belly, fullness at the waist sides or outer hips, lower-set breasts, inner thighs that touch, fuller legs and fullness under the chin. Each has None, Light, Medium and Full. The everyday name comes first and the clinical term is under it. With soft upper arms on and a sleeve placed, the page says how much of that area the sleeve covers. Sleeves now hang along the arm. Back views, skin texture and stretch marks are not drawn yet.
