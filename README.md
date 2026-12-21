@@ -83,7 +83,7 @@ Open `index.html` in a browser. To publish it, serve the file from any static ho
 
 ## Library art
 
-Tops 06T to 26T and bottoms 01B to 26B now come from the Garment Linework Library crops, traced into vector (SVG) art, so the Fitting room and Technical tab use the same shapes as the library. The tracing is approximate because the source crops are small grayscale pictures. Pieces 01T to 05T keep their original linework, and 21T (tabs and belt) is left out. Replace any piece with your own SVG using Upload. Page size defaults now read XS to 4XL.
+Tops 06T to 26T and bottoms 01B to 26B now come from the Garment Linework Library crops, traced into vector (SVG) art, so the Fitting room and Technical tab use the same shapes as the library. Each traced piece is split into layers, a dark line layer and soft shadow layers over a clear body, so the Fitting room fill color shows true and the lines and shadows stay put. The tracing is approximate because the source crops are small grayscale pictures. Pieces 01T to 05T keep their original linework, and 21T (tabs and belt) is left out. Replace any piece with your own SVG using Upload. Page size defaults now read XS to 4XL.
 
 ### Replace library art
 
