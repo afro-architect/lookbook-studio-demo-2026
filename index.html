@@ -907,14 +907,14 @@ function figureFor(board) {
   function sc(y) { return bodyScaleAt(b, y); }
   function E(cx, cy, rx, ry) { return '<ellipse cx="' + r2(cx) + '" cy="' + r2(cy) + '" rx="' + r2(rx) + '" ry="' + r2(ry) + '"/>'; }
   function side(fn) { return fn(1) + fn(-1); }
-  function legOuter(y) { var f = 1 - Math.min(1, (y - 470) / 306) * 0.65; return 2 * 38 * taper(gLeg, f) + 1.5; }
+  function legOuter(y) { var f = 1 - Math.min(1, (y - 470) / 306) * 0.42; return 2 * 38 * taper(gLeg, f) + 1.5; }
   function hwAt(y) {
     var h = figTable(FIG_TORSO, y) * (y < 160 ? 1 : sc(y));
     if (y > 440) { var u = Math.min(1, (y - 440) / 70); u = u * u * (3 - 2 * u); h = h + (Math.min(h, legOuter(Math.max(y, 470)) * 0.96) - h) * u; }
     return h;
   }
   /* Girth grows with the body type: arms follow shoulders and bust, legs follow hips. Wrists and ankles change least. */
-  var gArm = 1 + ((b.sh + b.bu) / 2 - 1) * 0.7, gLeg = 1 + (b.hi - 1) * 0.85, gNeck = 1 + (b.sh - 1) * 1.1 + (b.wa - 1) * 0.12, gHead = 1 + (b.bu - 1) * 0.07 + (b.sh - 1) * 0.25;
+  var mass = b.bu * 0.4 + b.wa * 0.3 + b.hi * 0.3, gArm = 1 + (mass - 1) * 1.1 + (b.sh - 1) * 0.3, gLeg = 1 + (Math.max(b.hi, mass) - 1) * 0.95, gNeck = 1 + (b.sh - 1) * 1.1 + (b.wa - 1) * 0.12 + (mass - 1) * 0.3, gHead = 1 + (b.bu - 1) * 0.07 + (b.sh - 1) * 0.25;
   function taper(g, f) { return 1 + (g - 1) * f; }
   function lerpPts(pts, step) {
     var out = [];
@@ -925,13 +925,13 @@ function figureFor(board) {
   var jt = '';
   function jline(cx, y, r, m) { jt += '<path d="M' + r2(cx - r) + ' ' + y + 'Q' + r2(cx) + ' ' + (y + 3) + ' ' + r2(cx + r) + ' ' + y + '"/>'; }
   function arm(m) {
-    var o = '', r0 = 17 * 1.15 * gArm, hr = 8 * taper(gArm, 0.45), off0 = hwAt(190) - r0 * 0.5, off1 = hwAt(446) + hr + 14;
-    lerpPts(armPts, 2).filter(function (p) { return p[1] >= 190; }).forEach(function (p) { var u = Math.max(0, Math.min(1, (p[1] - 170) / (446 - 170))), f = 1 - u * 0.55, rr = p[2] * 1.15 * taper(gArm, f), cx = off0 + (off1 - off0) * (u * u * 0.35 + u * 0.65); o += E(300 + m * cx, p[1], rr, rr); if (Math.abs(p[1] - 306) < 1.01 || Math.abs(p[1] - 432) < 1.01) jline(300 + m * cx, p[1], rr, m); });
+    var o = '', r0 = 17 * 1.15 * taper(gArm, 0.65), hr = 8 * taper(gArm, 0.55), off0 = hwAt(190) - r0 * 0.8, off1 = hwAt(446) + hr + 14 + 10 * (gArm - 1);
+    lerpPts(armPts, 2).filter(function (p) { return p[1] >= 190; }).forEach(function (p) { var u = Math.max(0, Math.min(1, (p[1] - 170) / (446 - 170))), f = u < 0.35 ? 0.5 + u * 1.3 : 1 - (u - 0.35) * 0.62, rr = Math.min(p[2] * 1.15 * taper(gArm, f), 17 + u * 110), cx = off0 + (off1 - off0) * (u * u * 0.35 + u * 0.65); var wv = Math.max(0, Math.min(1, (p[1] - 200) / 50)); cx = Math.max(cx, cx + (hwAt(p[1]) + rr * 0.8 + 2 - cx) * wv); o += E(300 + m * cx, p[1], rr, rr); if (Math.abs(p[1] - 306) < 1.01 || Math.abs(p[1] - 432) < 1.01) jline(300 + m * cx, p[1], rr, m); });
     return o + E(300 + m * (off1 + 0.5), 452 + (hr - 8), hr * 0.92, hr * 2.4);
   }
   function leg(m) {
     var o = '';
-    lerpPts(FIG_LEG, 2).forEach(function (p) { var f = 1 - Math.min(1, (p[1] - 470) / 306) * 0.65, rr = p[2] * taper(gLeg, f), gap = 1.5 + 18 * Math.pow(Math.max(0, Math.min(1, (p[1] - 470) / 170)), 1.5); o += E(300 + m * (rr + gap), p[1], rr, rr); if (Math.abs(p[1] - 628) < 1.01 || Math.abs(p[1] - 752) < 1.01) jline(300 + m * (rr + gap), p[1], rr, m); });
+    lerpPts(FIG_LEG, 2).forEach(function (p) { var f = 1 - Math.min(1, (p[1] - 470) / 306) * 0.42, rr = p[2] * taper(gLeg, f), gap = 1.5 + 18 * Math.pow(Math.max(0, Math.min(1, (p[1] - 470) / 170)), 1.5); o += E(300 + m * (rr + gap), p[1], rr, rr); if (Math.abs(p[1] - 628) < 1.01 || Math.abs(p[1] - 752) < 1.01) jline(300 + m * (rr + gap), p[1], rr, m); });
     var fr = 15 * taper(gLeg, 0.3); return o + E(300 + m * (fr + 20) + m * 4, 790, 22 * taper(gLeg, 0.3), 9);
   }
   function sweep2() { var o = ''; lerpPts([[300, 104, 11 * gNeck], [300, 124, 11 * gNeck], [300, 140, 13.5 * gNeck], [300, 154, 22 * gNeck]], 2).forEach(function (p) { o += E(300, p[1], p[2], p[2]); }); return o; }
