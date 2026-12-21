@@ -92,3 +92,7 @@ In the Detail library, the Garment art panel lists every top and bottom. Click o
 ### Sorting garments into term cards
 
 In the Detail library, Garment art is sorted by number into Tops, Bottoms and Sleeves. Each piece is already in the term cards that match its name, like Pleats or Wrap, and the cards show those pieces as small pictures with their codes. To move one, tap a drawing to select it, then tap Add here on a card. Or drag a drawing onto a card. Touch screens need a short press before the drag starts, so scrolling still works. The small x on a picture takes it out of that card. Hover or long press shows the code, name and terms.
+
+### Figure
+
+The Fitting room figure is a lit mannequin built from shapes: swept spheres for the arms, legs and neck, stacked slices for the torso, and an ellipse head. The shapes are joined, trimmed along the inseam, and lit with soft highlights and shadows. It still stretches with the Body menu, so each size changes the shoulders, bust, waist and hips.
