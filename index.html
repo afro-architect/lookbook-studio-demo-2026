@@ -1271,7 +1271,7 @@ function place(pid, pt) {
   } else {
     var prev = P[c], prevP = prev && pieceById(prev.id);
     P[c] = {id:pid, st:prev ? JSON.parse(JSON.stringify(prev.st)) : defSt(), s:1, dx:0, dy:0};
-    selected = c;
+    selected = c; if (c === 'top' || c === 'bottom') resolveFit(c);
     msg = prevP && prevP.id !== pid ? p.code + ' replaced ' + prevP.code + '. Its color carried over. Tap Undo to put it back.' : catOf(c).one + ' added: ' + p.name + '.';
   }
   commit(); renderAll(); say(msg + (mode !== 'fitting' ? ' It\u2019s on the figure in the Fitting room.' : ''));
@@ -1301,7 +1301,7 @@ document.addEventListener('pointermove', function (e) {
   if (PT[e.pointerId]) { PT[e.pointerId] = {x:e.clientX, y:e.clientY}; if (pinch) pinchMove(); }
   if (mdrag && !pinch) {
     var q = boardPt(e.clientX, e.clientY), it2 = mdrag.it;
-    it2.wm = Math.max(0.6, Math.min(1.4, r2(mdrag.wm0 * (mdrag.half + mdrag.dir * (q.x - mdrag.sx)) / mdrag.half)));
+    it2.fitSrc = 'manual'; it2.wm = Math.max(0.6, Math.min(1.4, r2(mdrag.wm0 * (mdrag.half + mdrag.dir * (q.x - mdrag.sx)) / mdrag.half)));
     it2.wy = Math.max(0, Math.min(1, r2(mdrag.wy0 + (q.y - mdrag.sy) / mdrag.h))); renderBoard();
   }
   if (bdrag) moveBoardDrag(e);
@@ -1342,6 +1342,59 @@ $('#catTabs').addEventListener('keydown', function (e) {
 
 /* ---------- moving pieces on the board ---------- */
 var bdrag = null, rdrag = null;
+/* ---------- fit to the figure, and remembered fits ---------- */
+var PROF = {};
+function profileOf(p, cb, n) {
+  var mk = MASKS[p.id]; if (p.kind !== 'img') { cb(null); return; }
+  if (mk === undefined || mk === 'pending') { ensureMask(p); if ((n || 0) < 40) setTimeout(function () { profileOf(p, cb, (n || 0) + 1); }, 150); else cb(null); return; }
+  if (!mk) { cb(null); return; }
+  var ck = p.id + ':' + mk.length; if (PROF[ck]) { cb(PROF[ck]); return; }
+  var im = new Image();
+  im.onload = function () {
+    try {
+      var cw = 120, ch = Math.max(20, Math.min(240, Math.round(120 * p.h / p.w))), c = document.createElement('canvas'); c.width = cw; c.height = ch;
+      var g = c.getContext('2d', {willReadFrequently:true}); g.drawImage(im, 0, 0, cw, ch); var d = g.getImageData(0, 0, cw, ch).data, wd = [], y, x;
+      for (y = 0; y < ch; y++) { var l = -1, r = -1; for (x = 0; x < cw; x++) if (d[(y * cw + x) * 4 + 3] > 128) { if (l < 0) l = x; r = x; } wd.push(l < 0 ? 0 : (r - l + 1) / cw); }
+      PROF[ck] = {wd:wd}; cb(PROF[ck]);
+    } catch (e) { cb(null); }
+  };
+  im.onerror = function () { cb(null); }; im.src = mk;
+}
+/* Finds the waist of the garment and how far to pinch or widen it so it sits on the figure's waist. */
+function fitFor(key, it, p, prof) {
+  var wd = prof.wd, R = wd.length, mx = Math.max.apply(null, wd), bd = bodyOf(state.board), sl = SLOT[key], s0 = (p.fitW || sl.w) / p.w * it.s, sx0 = s0 * (it.sw || 1), sy = s0 * (it.sh || 1), y0 = sl.y + it.dy, row, i;
+  function sm(r) { var a = 0, n = 0; for (var k = r - 1; k <= r + 1; k++) if (k >= 0 && k < R) { a += wd[k]; n++; } return a / n; }
+  if (key === 'bottom') { for (i = 0; i < R; i++) if (wd[i] > 0.3 * mx) break; row = Math.min(R - 1, i + Math.max(1, Math.round(R * 0.04))); }
+  else {
+    var lo = Math.round(R * 0.4), hi = Math.round(R * 0.85), best = lo; for (i = lo; i <= hi && i < R; i++) if (sm(i) < sm(best)) best = i;
+    if (sm(best) > 0.88 * mx) return null; row = best;
+  }
+  var v = row / R, ym = y0 + v * p.h * sy, f = 1 + (bodyScaleAt(bd, ym) - 1) * 0.85, gh = sm(row) * p.w * sx0 * f / 2;
+  var bh = figTable(FIG_TORSO, ym) * bodyScaleAt(bd, ym), ratio = (bh * 1.04 + 3) / Math.max(1, gh);
+  return {wm:Math.abs(ratio - 1) < 0.03 ? 1 : Math.max(0.7, Math.min(1.1, r2(ratio))), wy:r2(v), wr:key === 'bottom' ? 0.12 : 0.2, sm:sm(row)};
+}
+function fitKeyNow() { var p = bodyParams(state.board); return p.size + '|' + p.shape; }
+function savedFitFor(pid) { var f = state.fits && state.fits[pid]; if (!f) return null; return (f.by && f.by[fitKeyNow()]) || f.all || null; }
+var FITF = ['s', 'sw', 'sh', 'dx', 'dy', 'wm', 'wy', 'wr'];
+function isManual(it) { return it.fitSrc === 'manual' || (it.fitSrc === undefined && it.wm != null); }
+/* Loads a remembered fit, or else fits the garment to the figure. Skips garments the user set by hand. */
+function resolveFit(key, force, done) {
+  var it = state.placed[key], p = it && pieceById(it.id); if (!it || !p) return;
+  if (!force && isManual(it)) return;
+  var sv = savedFitFor(it.id);
+  if (sv && !force) { FITF.forEach(function (k) { if (sv[k] != null) it[k] = sv[k]; else if (k === 'wm' || k === 'wy' || k === 'wr') delete it[k]; }); it.fitSrc = 'saved'; if (done) done('saved'); return; }
+  if (it.fitSrc === 'saved') { it.s = 1; it.sw = 1; it.sh = 1; it.dx = 0; it.dy = 0; }
+  delete it.wm; delete it.wy; delete it.wr; delete it.fitSrc;
+  if (!force && state.autoFit === false) { if (done) done('none'); return; }
+  profileOf(p, function (prof) {
+    if (state.placed[key] !== it) return;
+    var r = prof && fitFor(key, it, p, prof);
+    if (r && r.wm !== 1) { it.wm = r.wm; it.wy = r.wy; it.wr = r.wr; }
+    it.fitSrc = 'auto'; lastSnap = snap(); save(); renderBoard(); if (selected === key) renderInspector();
+    if (done) done(r ? (r.wm === 1 ? 'ok' : 'fit') : 'nowaist');
+  });
+}
+function refitAll() { ['top', 'bottom'].forEach(function (k) { resolveFit(k); }); }
 var PT = {}, pinch = null, mdrag = null;
 function midItem() { var it = itemByKey(selected); return /^(top|bottom)$/.test(selected) && it ? it : null; }
 function pinchStart() {
@@ -1351,7 +1404,7 @@ function pinchStart() {
   if (Math.abs(A.x - B.x) < 20) return;
   bdrag = null; mdrag = null;
   if (cy < mg.y0 - 20 || cy > mg.y0 + mg.h + 20) return;
-  it.wy = Math.max(0, Math.min(1, (cy - mg.y0) / mg.h));
+  it.wy = Math.max(0, Math.min(1, (cy - mg.y0) / mg.h)); it.fitSrc = 'manual';
   pinch = {d0:Math.abs(A.x - B.x), wm0:it.wm == null ? 1 : it.wm, ks:ks, it:it};
 }
 function pinchMove() {
@@ -1503,6 +1556,14 @@ function renderInspector() {
       mc.appendChild(rangeRow('Middle spread', 'wr', 0.05, 0.6, 0.01, it.wr == null ? md.r : it.wr, function (v) { return Math.round(v * 100) + '%'; }));
       I.appendChild(mc);
     }
+    if (/^(top|bottom)$/.test(selected)) {
+      var fc2 = el('div', 'card'), sv0 = savedFitFor(it.id), bp = bodyParams(state.board); fc2.appendChild(el('h3', '', 'Fit'));
+      fc2.appendChild(el('p', '', it.fitSrc === 'saved' ? 'Using your saved fit.' : it.fitSrc === 'auto' ? 'Fitted to the figure\u2019s waist.' : isManual(it) ? 'Set by hand.' : 'Not fitted yet.'));
+      var fr = el('div', 'row'), fb = function (t, a) { var b2 = el('button', 'btn quiet small', t); b2.dataset.act = a; fr.appendChild(b2); };
+      fb('Fit to figure', 'autofit'); fb('Save fit for size ' + bp.size + ' ' + SHAPEK[bp.shape].n.toLowerCase(), 'fitsave'); fb('Save fit for every size', 'fitall'); if (state.fits && state.fits[it.id]) fb('Forget saved fit', 'fitforget');
+      fb('Auto-fit new garments: ' + (state.autoFit === false ? 'Off' : 'On'), 'fittoggle');
+      fc2.appendChild(fr); fc2.appendChild(el('p', '', 'Fit to figure lines the waistband up with the figure\u2019s waist. A saved fit loads the next time you place this garment, and when you change size.')); I.appendChild(fc2);
+    }
     var rr = el('div', 'row'); var rs = el('button', 'btn quiet small', 'Reset size and place'); rs.dataset.act = 'reset'; rr.appendChild(rs);
     if (p.cat === 'detail') { var dup = el('button', 'btn quiet small', 'Add another'); dup.dataset.act = 'dup'; rr.appendChild(dup); }
     zc.appendChild(rr);
@@ -1539,7 +1600,14 @@ $('#inspector').addEventListener('click', function (e) {
   if (d.pat && it) { it.st.pat = d.pat; if (d.pat !== 'solid' && it.st.c2.toUpperCase() === it.st.fill.toUpperCase()) it.st.c2 = it.st.fill === '#1C1C20' ? '#FFFFFF' : '#1C1C20'; done(d.pat === 'solid' ? 'Print removed.' : 'Print changed.'); return; }
   if (d.print && it) { it.st.pat = 'print'; it.st.img = d.print; done('Your print is on.'); return; }
   if (d.act === 'remove') { removeSel(); return; }
-  if (d.act === 'reset' && it) { it.s = 1; it.sw = 1; it.sh = 1; delete it.wm; delete it.wy; delete it.wr; if (selected.indexOf('d:') === 0) { var p = pieceById(it.id), pos = (p && p.pos) || {x:300, y:300}; it.x = pos.x; it.y = pos.y; } else { it.dx = 0; it.dy = 0; } done('Size and place reset.'); return; }
+  if (d.act === 'autofit' && it && /^(top|bottom)$/.test(selected)) { var kk = selected; resolveFit(kk, true, function (r) { commit(); say(r === 'fit' ? 'Fitted to the figure\u2019s waist. Tap Undo to go back.' : r === 'ok' ? 'It already sits on the figure\u2019s waist.' : 'I could not find a waist on this garment. Use the Middle sliders.'); }); return; }
+  if ((d.act === 'fitsave' || d.act === 'fitall') && it) {
+    var rec = {}; FITF.forEach(function (k) { if (it[k] != null) rec[k] = it[k]; }); state.fits = state.fits || {}; var fe = state.fits[it.id] = state.fits[it.id] || {by:{}}; fe.by = fe.by || {};
+    if (d.act === 'fitall') fe.all = rec; else fe.by[fitKeyNow()] = rec; it.fitSrc = 'saved'; commit(); renderInspector(); say('Fit saved. It loads when you place this garment' + (d.act === 'fitall' ? '.' : ' at this size and shape.')); return;
+  }
+  if (d.act === 'fitforget' && it) { if (state.fits) delete state.fits[it.id]; if (it.fitSrc === 'saved') it.fitSrc = 'manual'; commit(); renderInspector(); say('Saved fit removed.'); return; }
+  if (d.act === 'fittoggle') { state.autoFit = state.autoFit === false; commit(); renderInspector(); say('Auto-fit is ' + (state.autoFit === false ? 'off' : 'on') + '.'); return; }
+  if (d.act === 'reset' && it) { it.s = 1; it.sw = 1; it.sh = 1; delete it.wm; delete it.wy; delete it.wr; delete it.fitSrc; if (selected.indexOf('d:') === 0) { var p = pieceById(it.id), pos = (p && p.pos) || {x:300, y:300}; it.x = pos.x; it.y = pos.y; } else { it.dx = 0; it.dy = 0; } done('Size and place reset.'); return; }
   if (d.act === 'dup' && it) { var uid = state.uid++, cp = JSON.parse(JSON.stringify(it)); cp.uid = uid; cp.x += 24; cp.y += 12; state.placed.details.push(cp); selected = 'd:' + uid; done('Added another. Drag it into place.'); return; }
   if (d.act === 'uploadPrint') { $('#printFile').click(); return; }
   if (d.act === 'uploadBg') { $('#bgFile').click(); return; }
@@ -1556,7 +1624,7 @@ $('#inspector').addEventListener('input', function (e) {
     else if (t.dataset.range === 'size' && it) it.s = v;
     else if (t.dataset.range === 'sw' && it) it.sw = v;
     else if (t.dataset.range === 'sh' && it) it.sh = v;
-    else if ((t.dataset.range === 'wm' || t.dataset.range === 'wy' || t.dataset.range === 'wr') && it) it[t.dataset.range] = v;
+    else if ((t.dataset.range === 'wm' || t.dataset.range === 'wy' || t.dataset.range === 'wr') && it) { it[t.dataset.range] = v; it.fitSrc = 'manual'; }
     else if (t.dataset.range === 'fade') state.board.bgFade = v;
     renderBoard(); return;
   }
@@ -1910,7 +1978,7 @@ $('#figChk').addEventListener('change', function (e) { state.board.figure = e.ta
 function bodyPick(what) {
   var p = bodyParams(state.board), bd = state.board;
   bd.size = +$('#sizeSel').value; bd.shape = $('#shapeSel').value; bd.band = +$('#bandSel').value; bd.cup = +$('#cupSel').value; delete bd.body; delete bd.bust;
-  $('#cupSel').disabled = !bd.band; commit(); renderBoard(); readBody(); say(bodyOf(bd).n + '. The figure and pieces scale to match. Fine-tune with Width and Height.');
+  $('#cupSel').disabled = !bd.band; refitAll(); commit(); renderBoard(); readBody(); say(bodyOf(bd).n + '. The figure and pieces scale to match. Fine-tune with Width and Height.');
 }
 ['#sizeSel', '#shapeSel', '#bandSel', '#cupSel'].forEach(function (id) { $(id).addEventListener('change', bodyPick); });
 function toIn(v) { v = parseFloat(v); if (!(v > 0)) return 0; return state.units === 'cm' ? v / 2.54 : v; }
