@@ -80,3 +80,7 @@ Formal analysis, funding acquisition and investigation do not apply to this tool
 ## Running it
 
 Open `index.html` in a browser. To publish it, serve the file from any static host, such as GitHub Pages.
+
+## Library art
+
+Tops 06T to 26T and bottoms 01B to 26B now come from the Garment Linework Library crops, traced into vector (SVG) art, so the Fitting room and Technical tab use the same shapes as the library. The tracing is approximate because the source crops are small grayscale pictures. Pieces 01T to 05T keep their original linework, and 21T (tabs and belt) is left out. Replace any piece with your own SVG using Upload. Page size defaults now read XS to 4XL.
