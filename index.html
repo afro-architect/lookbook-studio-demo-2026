@@ -626,10 +626,10 @@ var BODIES = {
 var BUSTS = {'-2':['Smaller', 0.88], '-1':['Slightly smaller', 0.94], '0':['As the body type', 1], '1':['Fuller', 1.1], '2':['Full', 1.22], '3':['Fullest', 1.36]};
 function bustKey(board) { var k = String((board && board.bust) || 0); return BUSTS[k] ? k : '0'; }
 var LEGACY = {s8:[8, 'straight'], slim:[4, 'straight'], s14:[14, 'straight'], s18:[18, 'straight'], s22:[22, 'straight'], hour:[12, 'hour'], apple:[14, 'apple'], pear:[10, 'pear']};
-var SIZEK = [[4, .92, .84, .87, .88], [8, 1, 1, 1, 1], [14, 1.06, 1.3, 1.25, 1.18], [18, 1.1, 1.55, 1.45, 1.35], [22, 1.15, 1.8, 1.65, 1.55], [26, 1.2, 2.05, 1.85, 1.75]];
+var SIZEK = [[4, 0.978, 0.922, 0.941, 0.938], [6, 0.989, 0.961, 0.971, 0.969], [8, 1.0, 1.0, 1.0, 1.0], [10, 1.011, 1.039, 1.03, 1.031], [12, 1.027, 1.098, 1.074, 1.078], [14, 1.044, 1.157, 1.119, 1.125], [16, 1.061, 1.217, 1.164, 1.173], [18, 1.077, 1.277, 1.209, 1.221], [20, 1.094, 1.338, 1.255, 1.268], [22, 1.111, 1.399, 1.3, 1.317], [24, 1.128, 1.46, 1.346, 1.365], [26, 1.145, 1.522, 1.392, 1.414]]; /* size, shoulder, waist, hip, bust: ratios to size 8 from a US misses chart (bust 37, waist 29.5, hip 39 in) */
 var SHAPEK = {straight:{sh:1, wa:1.1, hi:1, n:'Straight'}, hour:{sh:1, wa:.84, hi:1.05, n:'Hourglass'}, pear:{sh:.95, wa:1.0, hi:1.15, n:'Pear'}, apple:{sh:1.04, wa:1.2, hi:.95, n:'Apple'}, invtri:{sh:1.07, wa:1, hi:.92, n:'Inverted triangle'}};
 var CUPN = ['AA', 'A', 'B', 'C', 'D', 'DD', 'E', 'F', 'G', 'H'];
-function sizeVals(n) { var K = SIZEK; n = Math.max(4, Math.min(26, n)); for (var i = 1; i < K.length; i++) if (n <= K[i][0]) { var a = K[i - 1], c = K[i], u = (n - a[0]) / (c[0] - a[0]); return a.map(function (v, j) { return j ? v + (c[j] - v) * u : n; }); } return K[K.length - 1]; }
+function sizeVals(n) { var K = SIZEK; n = Math.max(4, Math.min(26, n)); if (n <= 4) return K[0]; for (var i = 1; i < K.length; i++) if (n <= K[i][0]) { var a = K[i - 1], c = K[i], u = (n - a[0]) / (c[0] - a[0]); return a.map(function (v, j) { return j ? v + (c[j] - v) * u : n; }); } return K[K.length - 1]; }
 function bodyParams(board) {
   board = board || {};
   if (board.size == null) { var lg = LEGACY[board.body || 's8'] || LEGACY.s8; return {size:lg[0], shape:lg[1], band:0, cup:3, legacy:true}; }
@@ -639,7 +639,7 @@ function bodyOf(board) {
   var p = bodyParams(board);
   if (p.legacy) { var b0 = BODIES[(board && board.body) || 's8'] || BODIES.s8, m = BUSTS[bustKey(board)][1]; return m === 1 ? b0 : {n:b0.n, sh:b0.sh, bu:b0.bu * (1 + (m - 1) * 0.6), wa:b0.wa, hi:b0.hi}; }
   var v = sizeVals(p.size), sp = SHAPEK[p.shape], bu = v[4];
-  if (p.band) bu = v[4] + ((p.band + p.cup - 1) / 36 - v[4]) * 0.75;
+  if (p.band) bu = Math.pow((p.band + p.cup - 1) / 37, 1.15);
   var hi = v[3] * sp.hi, wa = v[2] * sp.wa;
   if (p.shape === 'hour') { hi = Math.max(hi, bu * 0.98); wa = Math.min(wa, Math.min(hi, bu) * 0.78); }
   return {n:'Size ' + p.size + ' ' + sp.n.toLowerCase() + (p.band ? ', ' + p.band + CUPN[p.cup - 1] : ''), sh:v[1] * sp.sh, bu:bu, wa:wa, hi:hi};
@@ -876,8 +876,8 @@ function figureFor(board) {
   }
   var armPts = FIG_ARM.map(function (p, k) { return [p[0], p[1], p[2], (300 - p[0]) - figTable(FIG_TORSO, p[1]) - p[2]]; });
   function arm(m) {
-    var o = '', r0 = 17 * 1.15 * gArm, hr = 8 * taper(gArm, 0.45), off0 = hwAt(182) - r0 * 0.3, off1 = hwAt(446) + hr + 14;
-    lerpPts(armPts, 2).forEach(function (p) { var u = Math.max(0, Math.min(1, (p[1] - 170) / (446 - 170))), f = 1 - u * 0.55, rr = p[2] * 1.15 * taper(gArm, f), cx = off0 + (off1 - off0) * (u * u * 0.35 + u * 0.65); o += E(300 + m * cx, p[1], rr, rr); });
+    var o = '', r0 = 17 * 1.15 * gArm, hr = 8 * taper(gArm, 0.45), off0 = hwAt(190) - r0 * 0.5, off1 = hwAt(446) + hr + 14;
+    lerpPts(armPts, 2).filter(function (p) { return p[1] >= 188; }).forEach(function (p) { var u = Math.max(0, Math.min(1, (p[1] - 170) / (446 - 170))), f = 1 - u * 0.55, rr = p[2] * 1.15 * taper(gArm, f), cx = off0 + (off1 - off0) * (u * u * 0.35 + u * 0.65); o += E(300 + m * cx, p[1], rr, rr); });
     return o + E(300 + m * off1, 452 + (hr - 8), hr, hr * 1.6);
   }
   function leg(m) {
