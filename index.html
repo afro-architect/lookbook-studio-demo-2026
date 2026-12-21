@@ -59,7 +59,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 /* ---------- side ---------- */
 .side{position:sticky;top:22px;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 44px);overflow-y:auto;padding:2px 6px 6px 2px;margin:-2px -6px -6px -2px}
-@media (max-width:860px){.mode-fitting #inspector{position:fixed;top:auto;left:0;right:0;bottom:0;max-height:44vh;overflow-y:auto;overscroll-behavior:contain;background:var(--paper);border-top:3px solid var(--ink);box-shadow:0 -8px 24px rgba(0,0,0,.25);padding:14px 14px 76px;z-index:60;transform:translateY(105%);transition:transform .2s;visibility:hidden}.mode-fitting.sheet-open #inspector{transform:none;visibility:visible}.mode-fitting.sheet-open{padding-bottom:44vh}#styleFab{display:none;position:fixed;right:14px;bottom:14px;z-index:70;min-height:48px;padding:0 20px;border-radius:24px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.3)}.mode-fitting #styleFab{display:inline-flex;align-items:center}}
+@media (max-width:860px){.mat-bar{position:sticky;top:0;z-index:50;background:var(--desk);padding:6px 0}.mode-fitting #inspector{position:fixed;top:auto;left:0;right:0;bottom:0;max-height:44vh;overflow-y:auto;overscroll-behavior:contain;background:var(--paper);border-top:3px solid var(--ink);box-shadow:0 -8px 24px rgba(0,0,0,.25);padding:14px;z-index:60;transform:translateY(105%);transition:transform .2s;visibility:hidden}.mode-fitting.sheet-open #inspector{transform:none;visibility:visible}.mode-fitting.sheet-open{padding-bottom:44vh}#styleFab{display:none;min-height:44px;padding:0 16px;font-weight:700}.mode-fitting #styleFab{display:inline-flex;align-items:center}}
 #styleFab{display:none}
 @media (max-width:860px){.side{position:static;max-height:none;overflow:visible}}
 h1.app-title{margin:0;font-size:26px;line-height:1.15;letter-spacing:-.01em}
@@ -68,7 +68,7 @@ h1.app-title{margin:0;font-size:26px;line-height:1.15;letter-spacing:-.01em}
 .mode{flex:1 1 auto;min-width:92px;border:0;background:transparent;border-radius:8px;padding:8px 4px;font-weight:700;cursor:pointer;font-size:14.5px;line-height:1.15}
 .mode[aria-selected="true"]{background:var(--ink);color:var(--paper)}
 .undo-row{display:flex;gap:8px}
-.board-undo{position:absolute;top:8px;left:8px;display:flex;gap:6px;z-index:3}
+.mat-bar{display:flex;margin:0 0 8px}.board-undo{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .board-undo .btn{min-height:44px;padding:0 12px;background:#fff}
 .undo-row .btn{flex:1}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}#lbTech input{width:100%;box-sizing:border-box;padding:6px 8px;border:2px solid var(--line);border-radius:8px;font:inherit;margin:2px 0 8px;background:var(--paper);color:inherit}#lbTech .maker{display:flex;flex-direction:column}.filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.filters[hidden]{display:none}.filters .chip{border:2px solid var(--line);background:var(--paper);color:inherit;border-radius:999px;padding:3px 10px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.filters .chip small{opacity:.7}.filters .chip[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
@@ -388,7 +388,7 @@ textarea:focus{border-color:var(--blue);outline:none}
 
     <div id="buildSide" style="display:flex;flex-direction:column;gap:12px" hidden>
       <div id="wearer"></div>
-      <p class="help">Drag a piece onto the figure, or click it to add it. Click a piece on the figure to change its color, resize it, or remove it. Drag the blue corner to resize. The ✕ on a piece here removes it from the library.</p>
+      <p class="help">Drag a piece onto the figure, or click it to add it. Tap a piece on the figure to change its color, resize it, or remove it. Drag the blue corner to resize. The ✕ on a piece here removes it from the library.</p>
       <div class="tabs" role="tablist" aria-label="Kinds of pieces" id="catTabs"></div>
       <div class="filters" id="catFilters" role="group" aria-label="Filter pieces"></div>
       <div class="tray" id="tray" role="tabpanel"></div>
@@ -469,10 +469,10 @@ textarea:focus{border-color:var(--blue);outline:none}
       <button class="btn send" id="saveLook">Save this look</button>
       <button class="btn quiet" id="saveNewLook" title="Keep the saved version and add this as a second look">Save as new look</button>
     </div>
+    <div class="mat-bar"><div class="board-undo" role="toolbar" aria-label="Undo and redo"><button class="btn quiet small" id="undoBtn2" type="button" disabled>&#x21B6; Undo</button><button class="btn quiet small" id="redoBtn2" type="button" disabled>Redo &#x21B7;</button><button class="btn send" id="styleFab" type="button" aria-expanded="false" aria-controls="inspector">Colors and sizes</button></div></div>
     <div class="mat" id="mat">
       <svg id="board" viewBox="0 0 600 800" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Your look"></svg>
       <div class="pad" id="movePad" hidden aria-hidden="true"></div><div class="pad pad-h" id="sizePad" hidden aria-hidden="true"></div>
-      <div class="board-undo" role="toolbar" aria-label="Undo and redo"><button class="btn quiet small" id="undoBtn2" type="button" disabled>&#x21B6; Undo</button><button class="btn quiet small" id="redoBtn2" type="button" disabled>Redo &#x21B7;</button></div>
       <div class="empty-note" id="emptyNote">Drag a top, a bottom, and sleeves here</div>
       <div class="seltools" id="selTools" role="toolbar" aria-label="Selected piece" hidden></div>
     </div>
@@ -484,7 +484,6 @@ textarea:focus{border-color:var(--blue);outline:none}
 
   <aside class="inspector" id="lbInspector" aria-label="Lookbook settings"></aside>
   <aside class="inspector" id="inspector" aria-label="Style" hidden></aside>
-  <button class="btn send" id="styleFab" type="button" aria-expanded="false" aria-controls="inspector">Colors and sizes</button>
 </div>
 <div id="undoBar" role="status" aria-live="polite" hidden><span id="undoMsg"></span><button class="btn small" id="undoBarBtn">Undo</button></div>
 <dialog id="workDlg" aria-labelledby="workTitle">
@@ -892,8 +891,8 @@ var FIGURE = '<g class="figure" fill="#E9E6EE"><ellipse cx="300" cy="84" rx="24"
 
 function warpPath(d, b) { return d.replace(/(-?\d+(?:\.\d+)?)[ ,](-?\d+(?:\.\d+)?)/g, function (m, x, y) { x = +x; y = +y; return r2(300 + (x - 300) * bodyScaleAt(b, y)) + ' ' + y; }); }
 /* Fitting-room figure: swept spheres and stacked slices, joined by union, trimmed by subtract, lit by intersect. */
-var FIG_TORSO = [[148, 26], [156, 56], [168, 80], [186, 86], [212, 80], [240, 70], [270, 58], [300, 52], [340, 49], [370, 54], [400, 66], [430, 76], [470, 78], [510, 74]];
-var FIG_ARM = [[222, 170, 17], [214, 214, 14], [208, 262, 13], [203, 312, 12], [198, 362, 10.5], [194, 410, 9], [192, 440, 8]];
+var FIG_TORSO = [[146, 24], [155, 48], [166, 70], [186, 84], [212, 79], [240, 70], [270, 58], [300, 52], [340, 49], [370, 54], [400, 66], [430, 76], [470, 78], [510, 74]];
+var FIG_ARM = [[222, 170, 16], [214, 214, 13.6], [208, 262, 12], [203, 312, 10.6], [198, 362, 10.2], [194, 410, 8.2], [192, 440, 6.4]];
 var FIG_LEG = [[262, 470, 38], [261, 520, 34], [259, 580, 28], [258, 640, 22], [262, 700, 18], [265, 750, 16], [266, 776, 15]];
 function figTable(t, y) {
   if (y <= t[0][0]) return t[0][1]; var n = t.length; if (y >= t[n - 1][0]) return t[n - 1][1];
@@ -922,29 +921,32 @@ function figureFor(board) {
     return out;
   }
   var armPts = FIG_ARM.map(function (p, k) { return [p[0], p[1], p[2], (300 - p[0]) - figTable(FIG_TORSO, p[1]) - p[2]]; });
+  var jt = '';
+  function jline(cx, y, r, m) { jt += '<path d="M' + r2(cx - r) + ' ' + y + 'Q' + r2(cx) + ' ' + (y + 3) + ' ' + r2(cx + r) + ' ' + y + '"/>'; }
   function arm(m) {
     var o = '', r0 = 17 * 1.15 * gArm, hr = 8 * taper(gArm, 0.45), off0 = hwAt(190) - r0 * 0.5, off1 = hwAt(446) + hr + 14;
-    lerpPts(armPts, 2).filter(function (p) { return p[1] >= 188; }).forEach(function (p) { var u = Math.max(0, Math.min(1, (p[1] - 170) / (446 - 170))), f = 1 - u * 0.55, rr = p[2] * 1.15 * taper(gArm, f), cx = off0 + (off1 - off0) * (u * u * 0.35 + u * 0.65); o += E(300 + m * cx, p[1], rr, rr); });
-    return o + E(300 + m * off1, 452 + (hr - 8), hr, hr * 1.6);
+    lerpPts(armPts, 2).filter(function (p) { return p[1] >= 190; }).forEach(function (p) { var u = Math.max(0, Math.min(1, (p[1] - 170) / (446 - 170))), f = 1 - u * 0.55, rr = p[2] * 1.15 * taper(gArm, f), cx = off0 + (off1 - off0) * (u * u * 0.35 + u * 0.65); o += E(300 + m * cx, p[1], rr, rr); if (Math.abs(p[1] - 306) < 1.01 || Math.abs(p[1] - 432) < 1.01) jline(300 + m * cx, p[1], rr, m); });
+    return o + E(300 + m * (off1 + 0.5), 452 + (hr - 8), hr * 0.92, hr * 2.4);
   }
   function leg(m) {
     var o = '';
-    lerpPts(FIG_LEG, 2).forEach(function (p) { var f = 1 - Math.min(1, (p[1] - 470) / 306) * 0.65, rr = p[2] * taper(gLeg, f), gap = 1.5 + 18 * Math.pow(Math.max(0, Math.min(1, (p[1] - 470) / 170)), 1.5); o += E(300 + m * (rr + gap), p[1], rr, rr); });
+    lerpPts(FIG_LEG, 2).forEach(function (p) { var f = 1 - Math.min(1, (p[1] - 470) / 306) * 0.65, rr = p[2] * taper(gLeg, f), gap = 1.5 + 18 * Math.pow(Math.max(0, Math.min(1, (p[1] - 470) / 170)), 1.5); o += E(300 + m * (rr + gap), p[1], rr, rr); if (Math.abs(p[1] - 628) < 1.01 || Math.abs(p[1] - 752) < 1.01) jline(300 + m * (rr + gap), p[1], rr, m); });
     var fr = 15 * taper(gLeg, 0.3); return o + E(300 + m * (fr + 20) + m * 4, 790, 22 * taper(gLeg, 0.3), 9);
   }
-  function sweep2() { var o = ''; lerpPts([[300, 104, 10.5 * gNeck], [300, 124, 10.5 * gNeck], [300, 142, 13 * gNeck], [300, 154, 20 * gNeck]], 2).forEach(function (p) { o += E(300, p[1], p[2], p[2]); }); return o; }
+  function sweep2() { var o = ''; lerpPts([[300, 104, 11 * gNeck], [300, 124, 11 * gNeck], [300, 140, 13.5 * gNeck], [300, 154, 22 * gNeck]], 2).forEach(function (p) { o += E(300, p[1], p[2], p[2]); }); return o; }
   var L = [], R = [];
   for (var y = 148; y <= 510; y += 2) { var hw = hwAt(y); L.push(r2(300 - hw) + ' ' + y); R.unshift(r2(300 + hw) + ' ' + y); }
   var slices = '<path d="M' + L.join('L') + 'L' + R.join('L') + 'Z"/>';
-  var union = E(300, 68, 29 * gHead, 38 * gHead) + E(300, 98, 22 * gHead, 28 * gHead) + sweep2() + slices + side(function (m) { return arm(m) + leg(m); });
+  var union = E(300, 64, 25 * gHead, 34 * gHead) + E(300, 92, 16.5 * gHead, 22 * gHead) + sweep2() + slices + side(function (m) { return arm(m) + leg(m); });
   var cut = '<rect x="298.4" y="520" width="3.2" height="290" fill="#000"/>' ;
   var defs = '<defs><mask id="' + id + 'm" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="810"><g fill="#fff">' + union + '</g>' + cut + '</mask>' +
     '<linearGradient id="' + id + 'h" gradientUnits="userSpaceOnUse" x1="130" y1="0" x2="470" y2="0"><stop offset="0" stop-color="#3B3350" stop-opacity=".34"/><stop offset=".26" stop-color="#3B3350" stop-opacity=".05"/><stop offset=".44" stop-color="#fff" stop-opacity=".3"/><stop offset=".6" stop-color="#3B3350" stop-opacity=".04"/><stop offset="1" stop-color="#3B3350" stop-opacity=".34"/></linearGradient>' +
     '<radialGradient id="' + id + 'r"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>' +
     '<radialGradient id="' + id + 'd"><stop offset="0" stop-color="#3B3350" stop-opacity=".16"/><stop offset="1" stop-color="#3B3350" stop-opacity="0"/></radialGradient></defs>';
   var light = '<ellipse cx="282" cy="76" rx="14" ry="20" fill="url(#' + id + 'r)"/><ellipse cx="276" cy="222" rx="30" ry="40" fill="url(#' + id + 'r)"/><ellipse cx="276" cy="410" rx="34" ry="44" fill="url(#' + id + 'r)"/><ellipse cx="270" cy="560" rx="22" ry="70" fill="url(#' + id + 'r)"/><ellipse cx="330" cy="560" rx="22" ry="70" fill="url(#' + id + 'r)" opacity=".5"/>';
-  var shade = '<ellipse cx="300" cy="116" rx="26" ry="14" fill="url(#' + id + 'd)"/><ellipse cx="300" cy="470" rx="60" ry="22" fill="url(#' + id + 'd)"/><ellipse cx="300" cy="332" rx="34" ry="14" fill="url(#' + id + 'd)"/>' + side(function (m) { return '<ellipse cx="' + r2(300 + m * 42 * sc(240)) + '" cy="196" rx="12" ry="22" fill="url(#' + id + 'd)"/>'; });
-  return defs + '<g class="figure" mask="url(#' + id + 'm)"><rect width="600" height="810" fill="#E9E6EE"/><rect width="600" height="810" fill="url(#' + id + 'h)"/>' + light + shade + '</g>';
+  var shade = '<ellipse cx="300" cy="118" rx="24" ry="12" fill="url(#' + id + 'd)"/>';
+  var seams = '<g fill="none" stroke="#9C94AE" stroke-width="1.3" stroke-linecap="round" opacity=".55">' + jt + '<path d="M' + r2(300 - 15 * gNeck) + ' 140Q300 150 ' + r2(300 + 15 * gNeck) + ' 140"/></g>';
+  return defs + '<g class="figure" mask="url(#' + id + 'm)"><rect width="600" height="810" fill="#E9E6EE"/><rect width="600" height="810" fill="url(#' + id + 'h)"/>' + light + shade + seams + '</g>';
 }
 function boardMarkup(placed, board, P) {
   var defs = '', body = '';
@@ -1341,7 +1343,7 @@ function renderInspector() {
     I.appendChild(zc);
   } else {
     var e0 = el('div', 'card'); e0.appendChild(el('h2', '', 'Style a piece'));
-    e0.appendChild(el('p', '', 'Click a piece on the figure to change its color, add a print, or change its size, width, and height.'));
+    e0.appendChild(el('p', '', 'Tap a piece on the figure to change its color, add a print, or change its size, width, and height.'));
     I.appendChild(e0);
   }
   var b = state.board, bc = el('div', 'card'); bc.appendChild(el('h3', '', 'Board background'));
@@ -3152,7 +3154,7 @@ renderAll();
 })();
 
 (function(){var fab=document.getElementById('styleFab');function set(o){var a=document.getElementById('app');a.classList.toggle('sheet-open',o);fab.setAttribute('aria-expanded',o);fab.textContent=o?'Close':'Colors and sizes';}
-fab.addEventListener('click',function(){var o=!document.getElementById('app').classList.contains('sheet-open');set(o);if(o)setTimeout(function(){var m=document.getElementById('mat').getBoundingClientRect();if(m.top<0||m.top>120)window.scrollBy({top:m.top-8,behavior:'smooth'});},60);});
+fab.addEventListener('click',function(){var o=!document.getElementById('app').classList.contains('sheet-open');set(o);if(o)setTimeout(function(){var m=document.querySelector('.mat-bar').getBoundingClientRect();if(m.top<0||m.top>120)window.scrollBy({top:m.top-8,behavior:'smooth'});},60);});
 new MutationObserver(function(){if(!document.getElementById('app').classList.contains('mode-fitting'))set(false);}).observe(document.getElementById('app'),{attributes:true,attributeFilter:['class']});})();
 </script>
 </body>
