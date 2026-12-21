@@ -1,0 +1,68 @@
+# Lookbook Studio
+
+A browser tool for designing garment lookbooks. You put pieces from a linework library on a figure, save the looks, lay them out as linked web pages, and download the result as one website file. It runs in the browser and needs no account.
+
+Demo repository: `afro-architect/lookbook-studio-demo-2026`
+
+## The idea
+
+Most garment drawings assume one body. Lookbook Studio starts from the opposite question: how does a design work across a wide range of sizes and body types, and how can a designer show that honestly?
+
+- **Designs shown on many bodies.** The Fitting room has a Body menu (Size 8, Slim, Size 14, Size 18, Size 22, Hourglass, Apple and Pear). Pieces scale to the chosen body, and Width and Height let you fine-tune each piece.
+- **Looks, not single garments.** A designer builds a look, saves it, and compares looks side by side.
+- **Plain pages, owned by the designer.** The lookbook downloads as one HTML file with every page linked together, with nothing to host or sign into.
+- **Pattern information stays honest.** Technical pages label flats and pattern pieces as references, not graded patterns.
+
+## Inspiration
+
+Lookbook Studio is inspired by *Survival of the Thickest*, the Netflix comedy co-created by Michelle Buteau and Danielle Sanchez-Witzel, in which Buteau stars as a size-inclusive stylist. The series is based on Buteau's 2020 essay collection of the same name. This tool is an independent project and is not affiliated with or endorsed by the creators, Netflix or the publisher.
+
+## The five spaces
+
+1. **Lookbook.** Lay out pages from panels. Drop pictures and words into panels, size them, link pages together, and preview the buttons.
+2. **Garment planner.** Questions about who the garment is for, where they will wear it, and what they will do in it, checked against the pieces in the look.
+3. **Detail library.** Reference pictures for each garment detail (peplum, godet and so on). Name a file after the detail and it sorts under that term.
+4. **Technical.** Makes a technical page for one garment: front and back flats, pattern pieces, a cutting guide, assembly steps and notes, linked back to the cover.
+5. **Fitting room.** Put pieces on the figure, change color and size, and save looks.
+
+Your work stays in your browser. Use Save my work to download it as a file and Open my work to load it again.
+
+## Planned: fit check
+
+A fit-check toggle is planned. It would work like the Comic Classifier tool in the portfolio: a model running in the browser looks at the camera or a photo and reacts to what it sees, and nothing leaves the device.
+
+The aim is to help a wearer or designer see how a design sits on bodies of many sizes and shapes, without a single "standard" body as the reference.
+
+The order of work is:
+
+1. **Preload vectors first.** Build a set of body and garment vectors that the fit check can compare against. This comes before any camera work.
+2. **Then the fit check.** Add the toggle on top of that preloaded set.
+
+This is a plan, not a feature. The details of what the fit check compares and what it reports are still to be decided.
+
+## Garment library and linework
+
+The linework library comes from the designer's own garment sketches. The sketches were reworked and converted to SVG with AI help (see below). Tops, bottoms, sleeves and details each have filters, such as Sleeveless or Long sleeve for tops. The library has no short-sleeve tops yet.
+
+## Use of AI assistance
+
+Monica Leslie designed and directs the tool and is responsible for it. Three AI tools helped, and none of them is an author. Roles follow the [CRediT contributor taxonomy](https://credit.niso.org/).
+
+| CRediT role | Who | What they did |
+| --- | --- | --- |
+| Conceptualization | Monica | Idea for the tool, the working spaces, and what a lookbook for her garments needs |
+| Resources | Monica | Garment designs, sketches and the pattern inventory |
+| Methodology | Monica | How a look moves from fitting room to lookbook page to technical sheet |
+| Visualization | Monica, Gemini, Perplexity | Monica set the look of the pages and the linework. Gemini reworked the garment linework. Perplexity built the pages to match |
+| Data curation | Monica, Copilot | Monica organized the files. Copilot did batch conversion of the drawings to SVG |
+| Software | Perplexity | Wrote and revised the code |
+| Validation | Monica, Perplexity | Monica tested each version on her phone and laptop. Perplexity ran layout checks at phone and desktop widths |
+| Writing – original draft | Perplexity | First drafts of the on-screen help text |
+| Writing – review and editing | Monica | Reviews and edits the words and decides what stays |
+| Supervision and project administration | Monica | Sets the direction and approves each change before it goes live |
+
+Formal analysis, funding acquisition and investigation do not apply to this tool. The same statement is in the app under "Use of AI assistance".
+
+## Running it
+
+Open `index.html` in a browser. To publish it, serve the file from any static host, such as GitHub Pages.

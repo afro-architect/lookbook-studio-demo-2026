@@ -221,6 +221,21 @@ textarea:focus{border-color:var(--blue);outline:none}
 @media (max-width:860px){.lb-scroll{height:auto;min-height:0;overflow:visible}}
 #lbPage [data-panel]{cursor:pointer;outline:2px dashed transparent;outline-offset:-2px}
 #lbPage:not(.preview) [data-panel]:hover{outline-color:rgba(47,111,181,.5)}
+#aiBtn{margin-top:4px}
+#aiDlg{max-width:min(680px,calc(100vw - 24px));width:100%;box-sizing:border-box;border:2px solid var(--line);border-radius:16px;background:var(--paper);color:inherit;padding:18px;max-height:calc(100vh - 24px);overflow:auto}
+#aiDlg::backdrop{background:rgba(20,20,24,.55)}
+#aiDlg h2{margin:0 0 8px}
+#aiDlg p{line-height:1.45}
+.ai-scroll{overflow-x:auto;margin:10px 0}
+.ai-table{width:100%;border-collapse:collapse;font-size:14px}
+.ai-table th,.ai-table td{text-align:left;vertical-align:top;padding:7px 8px;border-bottom:1px solid var(--line)}
+.ai-table thead th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;opacity:.75}
+.ai-table .who{font-weight:700;white-space:nowrap}
+@media (max-width:560px){.ai-table,.ai-table tbody,.ai-table tr,.ai-table th,.ai-table td{display:block}.ai-table thead{display:none}.ai-table tr{padding:8px 0;border-bottom:1px solid var(--line)}.ai-table th,.ai-table td{border:0;padding:1px 0}.ai-table th[scope=row]{font-size:15px}}
+#lbPage .lbp-pics figure{position:relative}
+#lbPage .pic-x{display:none;position:absolute;top:6px;right:6px;z-index:3;width:30px;height:30px;border-radius:50%;border:2px solid #1C1C20;background:#fff;color:#1C1C20;font:700 14px/1 var(--fp,sans-serif);cursor:pointer;align-items:center;justify-content:center;padding:0;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+#lbPage .pic-x:hover,#lbPage .pic-x:focus-visible{background:#fbe9e7;border-color:#b3261e;color:#b3261e}
+#lbPage:not(.preview) .lbp.sel .pic-x,#lbPage:not(.preview) .lbp:hover .pic-x,#lbPage .pic-x:focus-visible{display:flex}
 #lbPage .lbp.sel,#lbPage:not(.preview) .lbp.sel:hover{outline:3px solid #2F6FB5;outline-offset:-3px}
 #lbPage .lbp.over,#lbPage.armed [data-panel]:hover{outline:3px dashed #E8B23A;outline-offset:-3px}
 #lbPage:not(.preview) [data-word]{cursor:text}
@@ -346,6 +361,8 @@ textarea:focus{border-color:var(--blue);outline:none}
       <button class="btn quiet" id="openWork" title="Open a work file you saved before">&#x2B06; Open my work</button>
       <input type="file" id="openFile" accept=".json,application/json" hidden>
     </div>
+    <button class="btn quiet" id="aiBtn" aria-haspopup="dialog">Use of AI assistance</button>
+    <p class="help small" id="inspoNote">Inspired by <em>Survival of the Thickest</em>, the Netflix series co-created by Michelle Buteau and Danielle Sanchez-Witzel, based on Buteau&rsquo;s 2020 essay collection of the same name. Not affiliated with or endorsed by its creators.</p>
   </aside>
   <section class="stage" id="lbStage" aria-label="Lookbook page">
     <div class="pagebar">
@@ -400,6 +417,13 @@ textarea:focus{border-color:var(--blue);outline:none}
   <aside class="inspector" id="lbInspector" aria-label="Lookbook settings"></aside>
   <aside class="inspector" id="inspector" aria-label="Style" hidden></aside>
 </div>
+<dialog id="aiDlg" aria-labelledby="aiTitle">
+  <h2 id="aiTitle">Use of AI assistance</h2>
+  <p>Monica Leslie designed and directs Lookbook Studio and is responsible for it. Three AI tools helped: Perplexity wrote the code and first drafts of the help text, Gemini reworked the garment linework, and Copilot converted drawings to SVG in batches. They are tools, not authors. Roles follow the CRediT contributor taxonomy.</p>
+  <div class="ai-scroll"><table class="ai-table"><thead><tr><th>CRediT role</th><th>Who</th><th>What they did</th></tr></thead><tbody><tr><th scope="row">Conceptualization</th><td class="who">Monica</td><td>Idea for the tool, the three working spaces, and what a lookbook for her garments needs.</td></tr><tr><th scope="row">Resources</th><td class="who">Monica</td><td>Garment designs, sketches, and the pattern inventory.</td></tr><tr><th scope="row">Methodology</th><td class="who">Monica</td><td>How a look moves from fitting room to lookbook page to technical sheet.</td></tr><tr><th scope="row">Visualization</th><td class="who">Monica, Gemini, Perplexity</td><td>Monica set the look of the pages and the linework. Gemini was used to rework the garment linework. Perplexity built the pages to match.</td></tr><tr><th scope="row">Data curation</th><td class="who">Monica, Copilot</td><td>Monica organized the files. Copilot was used for batch conversion of the drawings to SVG.</td></tr><tr><th scope="row">Software</th><td class="who">Perplexity</td><td>Wrote and revised the code, including the mobile layout, the separate toggles, and picture removal.</td></tr><tr><th scope="row">Validation</th><td class="who">Monica, Perplexity</td><td>Monica tried each version on her phone and laptop. Perplexity ran layout checks at phone and desktop widths.</td></tr><tr><th scope="row">Writing – original draft</th><td class="who">Perplexity</td><td>First drafts of the on-screen help text.</td></tr><tr><th scope="row">Writing – review &amp; editing</th><td class="who">Monica</td><td>Reviews and edits the on-screen words, and decides what stays.</td></tr><tr><th scope="row">Supervision and project administration</th><td class="who">Monica</td><td>Sets the direction, reviews each change, and approves it before it goes live.</td></tr></tbody></table></div>
+  <p class="help small">Roles not listed (Formal analysis, Funding acquisition, Investigation) do not apply to this tool. The garment designs and sketches are Monica's own work.</p>
+  <form method="dialog"><button class="btn send" autofocus>Close</button></form>
+</dialog>
 <input type="file" id="lbFile" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" multiple hidden>
 <input type="file" id="detFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" multiple hidden>
 <input type="file" id="printFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
@@ -1385,6 +1409,7 @@ function setMode(m, quiet) {
   if (!quiet) say(m === 'lookbook' ? 'Lookbook. Drop looks and words into panels, and link your pages.' : m === 'planner' ? 'Garment planner. Answer the questions about who the garment is for.' : m === 'library' ? 'Detail library. Upload and sort reference pictures for each garment detail.' : m === 'technical' ? 'Technical. Make a technical page for one garment: flats, pattern pieces, and assembly steps.' : 'Fitting room. Put pieces on the figure and save looks.');
 }
 $('#modeSwitch').addEventListener('click', function (e) { var b = e.target.closest('.mode'); if (b) setMode(b.dataset.mode); });
+$('#aiBtn').addEventListener('click', function () { var d = $('#aiDlg'); if (d.showModal) d.showModal(); else d.setAttribute('open', ''); });
 $('#undoBtn').addEventListener('click', undo); $('#redoBtn').addEventListener('click', redo);
 document.addEventListener('keydown', function (e) {
   var tag = (e.target.tagName || '').toLowerCase(), typing = tag === 'input' && e.target.type === 'text' || tag === 'textarea';
@@ -1575,7 +1600,7 @@ function pageHTML(pg, ex) {
     var ph = '', wh = '';
     if (pics.length) ph = '<div class="lbp-pics n' + Math.min(pics.length, 6) + '">' + pics.map(function (r, i) {
       var cap = pics.length > 1 ? refName(r) : '';
-      return '<figure' + (ex ? '' : ' data-pic="' + esc(r) + '" data-pic-i="' + i + '"') + '><img src="' + esc(refSrc(r)) + '" alt="' + esc(refName(r)) + '" draggable="false">' + (cap ? '<figcaption>' + esc(cap) + '</figcaption>' : '') + '</figure>';
+      return '<figure' + (ex ? '' : ' data-pic="' + esc(r) + '" data-pic-i="' + i + '"') + '>' + (ex ? '' : '<button type="button" class="pic-x" data-pic-x="' + i + '" aria-label="Remove ' + esc(refName(r)) + ' from this panel" title="Remove this picture">\u2715</button>') + '<img src="' + esc(refSrc(r)) + '" alt="' + esc(refName(r)) + '" draggable="false">' + (cap ? '<figcaption>' + esc(cap) + '</figcaption>' : '') + '</figure>';
     }).join('') + '</div>';
     if (words.length) wh = '<div class="lbp-words">' + words.map(function (w) { return wordHTML(w, ex); }).join('') + '</div>';
     h += lay === 'top' ? wh + ph : ph + wh;
@@ -1619,6 +1644,8 @@ function renderLbTray() {
       b.setAttribute('aria-label', 'Add picture: ' + it.name);
       var im = el('img'); im.src = it.src; im.alt = ''; im.draggable = false; b.appendChild(im); b.appendChild(el('span', '', it.name)); t.appendChild(b);
       if (it.del) { var x = el('button', 'img-del', '\u2715'); x.dataset.delLb = it.del; x.setAttribute('aria-label', 'Delete ' + it.name); t.appendChild(x); }
+      if (it.delDet) { var xd = el('button', 'img-del', '\u2715'); xd.dataset.delLbDet = it.delDet; xd.setAttribute('aria-label', 'Delete ' + it.name); t.appendChild(xd); }
+      if (it.delPiece) { var xp = el('button', 'img-del', '\u2715'); xp.dataset.delLbPiece = it.delPiece; xp.setAttribute('aria-label', 'Remove ' + it.name + ' from the library'); t.appendChild(xp); }
       if (it.delLook) { var xl = el('button', 'img-del', '\u2715'); xl.dataset.delLookLb = it.delLook; xl.setAttribute('aria-label', 'Delete ' + it.name); t.appendChild(xl); }
       g.appendChild(t);
     });
@@ -1629,8 +1656,8 @@ function renderLbTray() {
   group('Saved looks', state.looks.map(function (lk) { return {ref:'look:' + lk.id, src:lookSrc(lk), name:lk.name, delLook:lk.id}; }), 'Save looks in the Fitting room. They show up here, ready to drop.');
   var up = el('button', 'add-tile lb-add'); up.dataset.act = 'lbUpload'; up.appendChild(document.createTextNode('+ Upload')); up.appendChild(el('span', '', 'A downloaded look, a photo, or a sketch'));
   group('Your uploads', Object.keys(MEDIA).filter(function (k) { return MEDIA[k].kind === 'lb'; }).map(function (k) { return {ref:'up:' + k, src:MEDIA[k].src, name:MEDIA[k].name, del:k}; }), '', up);
-  group('Detail library', Object.keys(MEDIA).filter(function (k) { return MEDIA[k].kind === 'det'; }).map(function (k) { return {ref:'det:' + k, src:MEDIA[k].src, name:MEDIA[k].term}; }), 'Add detail pictures in the Detail library.');
-  group('Library pieces', lib().filter(function (p) { return (state.hidden || []).indexOf(p.id) < 0; }).map(function (p) { return {ref:'piece:' + p.id, src:pieceSrc(p), name:p.code + ' ' + p.name}; }));
+  group('Detail library', Object.keys(MEDIA).filter(function (k) { return MEDIA[k].kind === 'det'; }).map(function (k) { return {ref:'det:' + k, src:MEDIA[k].src, name:MEDIA[k].term, delDet:k}; }), 'Add detail pictures in the Detail library.');
+  group('Library pieces', lib().filter(function (p) { return (state.hidden || []).indexOf(p.id) < 0; }).map(function (p) { return {ref:'piece:' + p.id, src:pieceSrc(p), name:p.code + ' ' + p.name, delPiece:p.id}; }));
   var TD = $('#lbTechDraw'); TD.innerHTML = '';
   var up2 = el('button', 'add-tile lb-add'); up2.dataset.act = 'lbUpload'; up2.appendChild(document.createTextNode('+ Upload')); up2.appendChild(el('span', '', 'Technical flats, pattern sheets, or assembly diagrams'));
   group('Technical drawings', Object.keys(MEDIA).filter(function (k) { return MEDIA[k].kind === 'lb'; }).map(function (k) { return {ref:'up:' + k, src:MEDIA[k].src, name:MEDIA[k].name, del:k}; }), 'Upload your flats and pattern sheets here, then drop them into the technical page panels.', up2, TD);
@@ -1874,6 +1901,10 @@ $('#lbSide').addEventListener('click', function (e) {
   if (suppressClick) return;
   var d0 = e.target.closest('[data-del-lb]');
   if (d0) { var id = d0.dataset.delLb, nm = MEDIA[id].name; delete MEDIA[id]; lbState().pages.forEach(function (pg) { pg.panels.forEach(function (pn) { pn.imgs = pn.imgs.filter(function (r) { return r !== 'up:' + id; }); }); }); saveMedia(); commit(); renderLb(); say(nm + ' deleted.'); return; }
+  var dd = e.target.closest('[data-del-lb-det]');
+  if (dd) { var kd = dd.dataset.delLbDet, nd = MEDIA[kd] ? MEDIA[kd].term : 'Picture'; delete MEDIA[kd]; lbState().pages.forEach(function (pg) { pg.panels.forEach(function (pn) { pn.imgs = pn.imgs.filter(function (r) { return r !== 'det:' + kd; }); }); }); saveMedia(); commit(); renderLb(); say(nd + ' picture deleted.'); return; }
+  var dp = e.target.closest('[data-del-lb-piece]');
+  if (dp) { var pid = dp.dataset.delLbPiece; lbState().pages.forEach(function (pg) { pg.panels.forEach(function (pn) { pn.imgs = pn.imgs.filter(function (r) { return r !== 'piece:' + pid; }); }); }); hidePiece(pid); return; }
   var dl = e.target.closest('[data-del-look-lb]');
   if (dl) {
     var lid = dl.dataset.delLookLb, kept = state.looks.filter(function (l) { return l.id !== lid; }), gone = state.looks.filter(function (l) { return l.id === lid; })[0];
@@ -1908,6 +1939,12 @@ $('#lbPage').addEventListener('click', function (e) {
   if (lbSuppress) return;
   var wEl = e.target.closest('[data-word]'), pic = e.target.closest('[data-pic]'), pnEl = e.target.closest('[data-panel]');
   if (lbPreview) { if (wEl) { var w0 = wordById(wEl.dataset.word); if (w0 && w0.go) lbNav(w0.go); } return; }
+  var px = e.target.closest('.pic-x');
+  if (px && pnEl) {
+    var fp = findPanel(pnEl.dataset.panel);
+    if (fp) { var vis = []; fp.pn.imgs.forEach(function (r, ix) { if (refSrc(r)) vis.push(ix); }); var at = vis[+px.dataset.picX]; if (at !== undefined) { var nm0 = refName(fp.pn.imgs[at]); fp.pn.imgs.splice(at, 1); commit(); renderLb(); say(nm0 + ' removed from the panel. It is still in the left list.'); } }
+    return;
+  }
   if (lbArmed && pnEl) { lbPlace(pnEl.dataset.panel, lbArmed); return; }
   if (wEl) { lbSel = {t:'word', id:wEl.dataset.word}; renderLb(); var ti = $('#lbText'); if (ti && window.matchMedia('(min-width:861px)').matches) ti.focus(); return; }
   if (pnEl) { lbSel = {t:'panel', id:pnEl.dataset.panel}; renderLb(); return; }
@@ -1924,7 +1961,7 @@ $('#lbSide').addEventListener('pointerdown', function (e) {
   else if (wd) lbDragStart(e, {t:'word', id:wd.dataset.wid}, '<span class="ghost-w">' + esc(wd.textContent) + '</span>');
 });
 $('#lbPage').addEventListener('pointerdown', function (e) {
-  if (lbPreview || e.pointerType === 'touch' || e.button !== 0) return;
+  if (lbPreview || e.pointerType === 'touch' || e.button !== 0 || e.target.closest('.pic-x')) return;
   var wEl = e.target.closest('[data-word]'), pic = e.target.closest('[data-pic]'), pnEl = e.target.closest('[data-panel]');
   if (wEl) lbDragStart(e, {t:'word', id:wEl.dataset.word}, '<span class="ghost-w">' + esc(wEl.textContent.slice(0, 40)) + '</span>');
   else if (pic && pnEl) lbDragStart(e, {t:'img', ref:pic.dataset.pic, from:pnEl.dataset.panel, i:+pic.dataset.picI}, '<img src="' + esc(refSrc(pic.dataset.pic)) + '" alt="">');
