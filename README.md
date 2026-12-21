@@ -19,7 +19,7 @@ Lookbook Studio is inspired by *Survival of the Thickest*, the Netflix comedy co
 
 ## The working spaces
 
-Five are working now. Fit check is third in the bar and still greyed out.
+Six are working now. Fit check is third in the bar and is a first photo-only version.
 
 1. **Lookbook.** Lay out pages from panels. Drop pictures and words into panels, size them, link pages together, and preview the buttons.
 2. **Garment planner.** Questions about who the garment is for, where they will wear it, and what they will do in it, checked against the pieces in the look.
@@ -39,20 +39,36 @@ Your work saves by itself in your browser, on your device. Clearing browser data
 - **Undo and redo.** The Undo and Redo buttons at the top of the left panel cover the figure, board, lookbook pages, saved looks and planner answers. After a reset or a deleted upload, a bar offers Undo for 10 seconds. A reload clears that, so save a copy first if you might want the work back.
 - **Reset a section.** Lookbook pages, Garment planner answers, Fitting room, Technical pages, Detail library pictures, or your uploaded pictures and pieces, each with a clear note of what it removes and a chance to save a copy first. There is also a reset for everything.
 
-## Planned: fit check
+## Fit check (first version, photos only)
 
-Fit check is the third toggle in the bar. It is greyed out and marked Coming soon.
+Fit check is the third toggle in the bar. This first version works on one photo at a time. It is an early test, not a finished tool.
 
-It is meant to correlate two things: what you wrote in the Garment planner (who the garment is for, where it is worn, what the wearer will do in it, and which details do which job), and how the tool reads the garment's details. When the two disagree, for example a detail the tool tags as a peplum that your notes treat as something else, Fit check would nudge you to look again. It never changes your work on its own.
+How it works:
 
-It would work like the Comic Classifier tool in the portfolio: a model running in the browser, with nothing leaving the device. The aim is to help a wearer or designer see how a design sits on bodies of many sizes and shapes, without a single "standard" body as the reference.
+1. Tap "Download and turn on". This fetches a picture-reading model of about 155 MB. It is opt-in, so nothing downloads until you tap.
+2. Pick a photo from your device.
+3. Tick the Detail library words you want it to look for (up to 20).
+4. It lists suggestions marked Likely or Possible, with the Detail library picture beside each when one exists. Tap Accept or Reject on each. Accepted ones get a numbered red box on the photo, and you can save the photo with those marks.
 
-The order of work is:
+Nothing is uploaded or saved. The model runs in the browser on your device.
 
-1. **Preload vectors first.** Build a set of body and garment vectors that Fit check can compare against. This comes before any camera or model work.
-2. **Then turn Fit check on.** Add the checks on top of that preloaded set.
+What it does not do yet: compare against your Garment planner notes, use a live camera, or learn from your Accept and Reject choices.
 
-This is a plan, not a feature. What the checks compare in detail, and how a nudge reads, are still to be decided.
+Plan order: preload vectors first, then photos (this step), then planner comparison, then live camera.
+
+### Tests so far, and the misses
+
+Tested in headless Chrome on a computer, with 8 photos: 7 of darker-skinned people from Pexels and 1 of a light-skinned person from Wikimedia Commons. This is a small, informal test. It is not the wide skin-tone and busy-room testing this needs before it is shipped.
+
+- The model loaded and ran in the sandbox. No page errors.
+- Boxes are rough. They cover most of the torso, not the one detail named. A box for "Halter" on a puffer jacket with an orange turtleneck covered the jacket and top.
+- Labels are often wrong. An off-shoulder puff-sleeve top (dark skin) got Bustier, Banded waist and Halter, but never puff sleeve or off-shoulder. A halter dress on the light-skinned photo got Bustier as its top guess. The puffer jacket got Halter, Off-shoulder and Deep V marked Likely, which are wrong.
+- Likely and Possible are not calibrated. A Likely label should not be trusted.
+- Close-up face photos give little to work with.
+- The Detail library art is linework and photos are fabric, so the match is by name only. Most terms have no library picture yet.
+- Not tested: phone or tablet touch, Galaxy Z Fold, the phone camera, many more skin tones, busy rooms, plus-size bodies, live camera.
+
+Because suggestions are weak, treat them as a prompt to look again, never as a result.
 
 ## Garment library and linework
 

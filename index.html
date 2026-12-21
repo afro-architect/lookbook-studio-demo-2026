@@ -55,7 +55,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .app{display:grid;grid-template-columns:300px minmax(0,1fr) 290px;gap:22px;padding:22px;max-width:1560px;margin:0 auto;align-items:start}
 @media (max-width:1180px){.app{grid-template-columns:290px minmax(0,1fr)}.inspector{grid-column:2}}
 @media (max-width:860px){.app{grid-template-columns:minmax(0,1fr);padding:14px;gap:16px}.app>*{min-width:0}.inspector{grid-column:auto}}
-@media (min-width:1181px){.app.mode-planner,.app.mode-library{grid-template-columns:380px minmax(0,1fr)}.app.mode-technical .stage{min-width:0}}
+@media (min-width:1181px){.app.mode-planner,.app.mode-library,.app.mode-fitcheck{grid-template-columns:380px minmax(0,1fr)}.app.mode-technical .stage{min-width:0}}
 
 /* ---------- side ---------- */
 .side{position:sticky;top:22px;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 44px);overflow-y:auto;padding:2px 6px 6px 2px;margin:-2px -6px -6px -2px}
@@ -326,6 +326,7 @@ textarea:focus{border-color:var(--blue);outline:none}
 .term-add{aspect-ratio:1;border:2px dashed #9A9AA3;border-radius:6px;background:var(--soft);font-size:20px;font-weight:700;color:var(--muted);cursor:pointer}
 .term-add:hover{border-color:var(--ink);color:var(--ink)}
 
+.fc-cv{margin:10px 0}.fc-cv canvas{max-width:100%;height:auto;border-radius:8px;border:2px solid var(--line);display:block}.fc-terms{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.fc-chip{border:2px solid var(--line);border-radius:999px;padding:4px 10px;font-size:14px;cursor:pointer;background:var(--paper)}.fc-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}.fc-nm{flex:1 1 200px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fc-ref{width:44px;height:56px;object-fit:contain;background:#fff;border-radius:4px;border:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -336,7 +337,7 @@ textarea:focus{border-color:var(--blue);outline:none}
     <div class="modes" id="modeSwitch" role="tablist" aria-label="What are you doing?">
       <button class="mode" role="tab" data-mode="lookbook" aria-selected="true">Lookbook</button>
       <button class="mode" role="tab" data-mode="planner" aria-selected="false">Garment planner</button>
-      <button class="mode soon" role="tab" data-mode="fitcheck" aria-selected="false" aria-disabled="true" disabled title="Coming soon: checks that your garment planner notes and the tool&rsquo;s reading of each clothing detail agree, and nudges you when one looks misclassified">Fit check <span class="soon-tag">Coming soon</span></button>
+      <button class="mode" role="tab" data-mode="fitcheck" aria-selected="false" title="Suggests which of your Detail library details it can see in a photo of clothes">Fit check</button>
       <button class="mode" role="tab" data-mode="library" aria-selected="false">Detail library</button>
       <button class="mode" role="tab" data-mode="fitting" aria-selected="false">Fitting room</button>
       <button class="mode" role="tab" data-mode="technical" aria-selected="false">Technical</button>
@@ -447,6 +448,10 @@ textarea:focus{border-color:var(--blue);outline:none}
 <input id="artFile" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" multiple hidden>
   </section>
 
+
+  <section class="stage" id="fcStage" aria-label="Fit check" hidden>
+    <div id="fcPanel" class="ux-panel"></div>
+  </section>
 
   <section class="stage" id="fitStage" aria-label="Your look" hidden>
     <div class="stage-bar">
@@ -1921,14 +1926,15 @@ $('#reflectPanel').addEventListener('click', function (e) {
 /* ================= Modes and global ================= */
 function setMode(m, quiet) {
   mode = m; var app = $('#app'), lbLike = m === 'lookbook' || m === 'technical';
-  ['lookbook', 'planner', 'library', 'technical', 'fitting'].forEach(function (k) { app.classList.toggle('mode-' + k, k === m); });
+  ['lookbook', 'planner', 'library', 'technical', 'fitting', 'fitcheck'].forEach(function (k) { app.classList.toggle('mode-' + k, k === m); });
   document.querySelectorAll('.mode').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.mode === m); });
   $('#lbSide').hidden = !lbLike; $('#lbStage').hidden = !lbLike; $('#lbInspector').hidden = !lbLike;
-  $('#planQStage').hidden = m !== 'planner'; $('#planStage').hidden = m !== 'library';
+  $('#planQStage').hidden = m !== 'planner'; $('#planStage').hidden = m !== 'library'; $('#fcStage').hidden = m !== 'fitcheck';
   $('#buildSide').hidden = m !== 'fitting'; $('#fitStage').hidden = m !== 'fitting'; $('#inspector').hidden = m !== 'fitting';
   lbMenu = false;
   if (m === 'planner') renderReflect();
   if (m === 'library') renderDetLib();
+  if (m === 'fitcheck') fcRender();
   if (lbLike) renderLb();
   if (m === 'fitting') { renderTabs(); renderTray(); renderBoard(); renderInspector(); renderLooks(); }
   if (!quiet) say(m === 'lookbook' ? 'Lookbook. Drop looks and words into panels, and link your pages.' : m === 'planner' ? 'Garment planner. Answer the questions about who the garment is for.' : m === 'library' ? 'Detail library. Upload and sort reference pictures for each garment detail.' : m === 'technical' ? 'Technical. Make a technical page for one garment: flats, pattern pieces, and assembly steps.' : 'Fitting room. Put pieces on the figure and save looks.');
@@ -3545,6 +3551,117 @@ function fixLooks() { (state.looks || []).forEach(function (l) { if (!l.id) l.id
 load(); fixLooks(); lbState(); lastSnap = snap(); updUndo();
 setMode('lookbook', true);
 renderAll();
+/* ================= Fit check: suggest garment details in a photo ================= */
+/* A photo you pick is read on this device by an open-ended object finder (OWL-ViT through Transformers.js). Nothing is uploaded. It suggests; you accept or reject. */
+var FC_LIB = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3', FC_MODEL = 'Xenova/owlvit-base-patch32';
+var FCP = {'Peplum':'a peplum', 'Halter':'a halter neckline', 'Sweetheart neckline':'a sweetheart neckline', 'Deep V':'a deep v neckline', 'Keyhole':'a keyhole cutout', 'Off-shoulder':'an off-shoulder neckline', 'One-shoulder':'a one-shoulder neckline',
+  'Statement sleeve':'a puffy sleeve', 'Balloon sleeve':'a balloon sleeve', 'Cap sleeve':'a cap sleeve', 'Long sleeve':'a long sleeve', 'Pleats':'pleats', 'Gathered':'gathered fabric', 'Wrap':'a wrap front', 'Drape':'draped fabric', 'Bustier':'a bustier top', 'Wide leg':'wide leg trousers', 'Slim leg':'slim trousers', 'Shorts':'shorts', 'Pencil':'a pencil skirt', 'Maxi':'a maxi skirt', 'Mermaid flare':'a flared skirt', 'Harem':'harem pants', 'Banded waist':'a waistband', 'Tailored':'a tailored jacket'};
+var fc = {status:'idle', mod:null, pipe:null, img:null, cv:null, res:[], pick:null};
+function fcOn() { try { return localStorage.getItem('lb.fitcheck') === 'on'; } catch (e) { return false; } }
+function fcTerms() { return allTerms().filter(function (t) { return t !== 'Unsorted'; }); }
+function fcPrompt(t) { return FCP[t] || t.toLowerCase(); }
+function fcLoad() {
+  if (fc.status === 'loading' || fc.status === 'ready') return;
+  fc.status = 'loading'; fcRender();
+  (async function () {
+    try {
+      fc.mod = await import(/* webpackIgnore: true */ FC_LIB);
+      try { fc.mod.env.backends.onnx.wasm.proxy = true; } catch (e) {}
+      fc.pipe = await fc.mod.pipeline('zero-shot-object-detection', FC_MODEL, {device:'wasm', dtype:'q8'});
+      fc.status = 'ready'; try { localStorage.setItem('lb.fitcheck', 'on'); } catch (e) {}
+    } catch (e) { fc.status = 'failed'; fc.err = String(e && e.message || e).slice(0, 120); }
+    fcRender();
+  })();
+}
+function fcDraw() {
+  var cv = $('#fcCanvas'); if (!cv || !fc.img) return;
+  var W = Math.min(720, fc.img.naturalWidth), s = W / fc.img.naturalWidth, H = Math.round(fc.img.naturalHeight * s);
+  cv.width = W; cv.height = H; var g = cv.getContext('2d'); g.drawImage(fc.img, 0, 0, W, H);
+  var n = 0;
+  fc.res.forEach(function (r) {
+    if (r.ok !== true) return; n++;
+    var b = r.box, x = b[0] * W, y = b[1] * H, w = (b[2] - b[0]) * W, h = (b[3] - b[1]) * H;
+    g.lineWidth = 4; g.strokeStyle = '#fff'; g.strokeRect(x, y, w, h); g.lineWidth = 2.5; g.strokeStyle = '#B3261E'; g.strokeRect(x, y, w, h);
+    g.fillStyle = '#B3261E'; g.beginPath(); g.arc(x + 14, y + 14, 13, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '700 15px sans-serif'; g.textAlign = 'center'; g.fillText(String(n), x + 14, y + 20);
+  });
+}
+async function fcRun() {
+  if (fc.status !== 'ready' || !fc.img) return;
+  var terms = [].slice.call(document.querySelectorAll('#fcTerms input:checked')).map(function (i) { return i.value; }).slice(0, 20);
+  if (!terms.length) { say('Pick at least one detail to look for.'); return; }
+  fc.busy = true; fc.res = []; fcRender();
+  try {
+    var cv = document.createElement('canvas'), W = Math.min(768, fc.img.naturalWidth), H = Math.round(fc.img.naturalHeight * W / fc.img.naturalWidth); cv.width = W; cv.height = H; cv.getContext('2d').drawImage(fc.img, 0, 0, W, H);
+    var labels = terms.map(fcPrompt), out = await fc.pipe(fc.mod.RawImage.fromCanvas(cv), labels, {threshold:0.04, topk:40, percentage:true}), per = {};
+    out.sort(function (a, b) { return b.score - a.score; });
+    out.forEach(function (r) { var t = terms[labels.indexOf(r.label)]; if (!t) return; per[t] = (per[t] || 0) + 1; if (per[t] > 2) return; fc.res.push({term:t, score:r.score, box:[r.box.xmin, r.box.ymin, r.box.xmax, r.box.ymax], ok:null}); });
+    fc.res = fc.res.slice(0, 14);
+  } catch (e) { fc.err = 'The finder could not read this photo.'; }
+  fc.busy = false; fcRender(); fcDraw(); say(fc.res.length ? fc.res.length + ' suggestions. Accept or reject each one.' : 'Nothing found for those details. Try a clearer photo or other details.');
+}
+function fcRender() {
+  var P = $('#fcPanel'); if (!P) return; var keep = fc.sel ? fc.sel.slice() : null; P.innerHTML = '';
+  var h = el('div', 'plan-head'); h.appendChild(el('h2', '', 'Fit check'));
+  h.appendChild(el('p', 'help', 'Pick a photo of clothes and the tool suggests which details from your Detail library it can see, and where. You accept or reject each one. The photo is read on this device and is never uploaded or saved.'));
+  P.appendChild(h);
+  var c1 = el('div', 'card'); c1.appendChild(el('h3', '', '1. Turn on the finder'));
+  if (fc.status === 'ready') c1.appendChild(el('p', 'help small', 'Ready. It stays downloaded in this browser.'));
+  else if (fc.status === 'loading') c1.appendChild(el('p', 'help small', 'Downloading and starting the finder. The first time this can take a few minutes on a phone. You can keep using the other tabs.'));
+  else { c1.appendChild(el('p', 'help small', fc.status === 'failed' ? 'The finder did not start (' + (fc.err || 'no connection') + '). Check your connection and try again.' : 'The finder is a large file, about 155 MB, so it stays off until you ask. It downloads once and then your browser keeps it.')); var lb2 = el('button', 'btn send', fc.status === 'failed' ? 'Try again' : 'Download and turn on'); lb2.id = 'fcLoad'; c1.appendChild(lb2); }
+  P.appendChild(c1);
+  var c2 = el('div', 'card'); c2.appendChild(el('h3', '', '2. Pick a photo'));
+  var pb = el('button', 'btn', fc.img ? 'Pick a different photo' : 'Pick a photo'); pb.id = 'fcPick'; c2.appendChild(pb);
+  var cvw = el('div', 'fc-cv'); var cv = el('canvas'); cv.id = 'fcCanvas'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Your photo with the accepted details marked'); cvw.appendChild(cv); if (!fc.img) cvw.hidden = true; c2.appendChild(cvw); P.appendChild(c2);
+  var c3 = el('div', 'card'); c3.appendChild(el('h3', '', '3. Details to look for'));
+  c3.appendChild(el('p', 'help small', 'These are your Detail library terms. Fewer details means a faster and clearer search. Up to 20 at a time.'));
+  var tw = el('div', 'fc-terms'); tw.id = 'fcTerms'; var have = {}; Object.keys(MEDIA).forEach(function (k) { if (MEDIA[k].kind === 'det') have[MEDIA[k].term] = 1; });
+  fcTerms().forEach(function (t, i) { var l = el('label', 'fc-chip'); var cb = el('input'); cb.type = 'checkbox'; cb.value = t; cb.checked = keep ? keep.indexOf(t) >= 0 : (!!have[t] || i < 8); l.appendChild(cb); l.appendChild(document.createTextNode(' ' + t)); tw.appendChild(l); });
+  c3.appendChild(tw);
+  var go = el('button', 'btn send', fc.busy ? 'Looking...' : 'Look for these details'); go.id = 'fcGo'; go.disabled = fc.status !== 'ready' || !fc.img || fc.busy; c3.appendChild(go);
+  if (fc.status !== 'ready' || !fc.img) c3.appendChild(el('p', 'help small', fc.status !== 'ready' ? 'Turn on the finder first.' : 'Pick a photo first.'));
+  P.appendChild(c3);
+  if (fc.err && fc.status === 'ready') P.appendChild(el('p', 'help', fc.err));
+  if (fc.res.length || (fc.img && !fc.busy && fc.ran)) {
+    var c4 = el('div', 'card'); c4.appendChild(el('h3', '', '4. Suggestions'));
+    c4.appendChild(el('p', 'help small', 'The words Likely and Possible come from how sure the finder is. They are rough and have not been tested across skin tones and lighting, so treat every one as a guess to check with your own eyes.'));
+    fc.res.forEach(function (r, i) {
+      var row = el('div', 'fc-row'); var nm = el('div', 'fc-nm'); nm.appendChild(el('b', '', r.term)); nm.appendChild(el('span', 'help small', ' ' + (r.score >= 0.15 ? 'Likely' : 'Possible')));
+      var d = null; Object.keys(MEDIA).forEach(function (k) { if (!d && MEDIA[k].kind === 'det' && MEDIA[k].term === r.term) d = MEDIA[k].src; });
+      if (d) { var im = el('img', 'fc-ref'); im.src = d; im.alt = 'Your library picture for ' + r.term; nm.appendChild(im); } else nm.appendChild(el('span', 'help small', ' No library picture yet'));
+      row.appendChild(nm);
+      var a = el('button', 'btn small' + (r.ok === true ? ' send' : ' quiet'), r.ok === true ? 'Accepted' : 'Accept'); a.dataset.fcOk = i; a.setAttribute('aria-pressed', r.ok === true);
+      var x = el('button', 'btn small quiet', r.ok === false ? 'Rejected' : 'Reject'); x.dataset.fcNo = i; x.setAttribute('aria-pressed', r.ok === false);
+      row.appendChild(a); row.appendChild(x); c4.appendChild(row);
+    });
+    if (!fc.res.length) c4.appendChild(el('p', 'help', 'Nothing found for those details. Try a clearer photo, a closer photo, or other details.'));
+    var sv = el('button', 'btn quiet', 'Save the photo with my accepted marks'); sv.id = 'fcSave'; c4.appendChild(sv);
+    P.appendChild(c4);
+  }
+  var c5 = el('div', 'card'); c5.appendChild(el('h3', '', 'What this does not do yet'));
+  c5.appendChild(el('p', 'help small', 'It does not compare with your Garment planner notes yet, it does not use a live camera, and it does not measure a body. It was built to be tested first on photos. It has not yet been checked across a wide range of skin tones, fabrics and rooms, so do not rely on it. When it is wrong, it can mistake skin, hair or a background for a garment detail.'));
+  P.appendChild(c5);
+  fcDraw();
+}
+(function () {
+  var P = document.getElementById('fcPanel'); if (!P) return;
+  var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.hidden = true; f.id = 'fcFile'; document.body.appendChild(f);
+  f.addEventListener('change', function () {
+    var file = f.files && f.files[0]; if (!file) return; var u = URL.createObjectURL(file), im = new Image();
+    im.onload = function () { fc.img = im; fc.res = []; fc.ran = false; fc.err = ''; fc.sel = [].slice.call(document.querySelectorAll('#fcTerms input:checked')).map(function (i) { return i.value; }); fcRender(); say('Photo ready.'); };
+    im.onerror = function () { fc.err = 'That file could not be opened as a picture.'; fcRender(); }; im.src = u; f.value = '';
+  });
+  P.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t.closest('#fcLoad')) { fcLoad(); return; }
+    if (t.closest('#fcPick')) { fc.sel = [].slice.call(document.querySelectorAll('#fcTerms input:checked')).map(function (i) { return i.value; }); f.click(); return; }
+    if (t.closest('#fcGo')) { fc.sel = [].slice.call(document.querySelectorAll('#fcTerms input:checked')).map(function (i) { return i.value; }); fc.ran = true; fcRun(); return; }
+    var ok = t.closest('[data-fc-ok]'), no = t.closest('[data-fc-no]');
+    if (ok || no) { var i = +(ok || no).dataset[ok ? 'fcOk' : 'fcNo']; fc.sel = [].slice.call(document.querySelectorAll('#fcTerms input:checked')).map(function (x) { return x.value; }); fc.res[i].ok = ok ? (fc.res[i].ok === true ? null : true) : (fc.res[i].ok === false ? null : false); fcRender(); return; }
+    if (t.closest('#fcSave')) { var cv = $('#fcCanvas'); if (!cv) return; cv.toBlob(function (b) { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'fit-check-photo.png'; document.body.appendChild(a); a.click(); a.remove(); }); say('Saved. The photo only goes to your downloads.'); }
+  });
+  P.addEventListener('change', function (e) { if (e.target.closest('#fcTerms')) fc.sel = [].slice.call(document.querySelectorAll('#fcTerms input:checked')).map(function (i) { return i.value; }); });
+  if (fcOn()) fc.status = 'idle';
+})();
 })();
 
 (function(){var fab=document.getElementById('styleFab');function set(o){var a=document.getElementById('app');a.classList.toggle('sheet-open',o);fab.setAttribute('aria-expanded',o);fab.textContent=o?'Close':'Colors and sizes';}
