@@ -84,3 +84,7 @@ Open `index.html` in a browser. To publish it, serve the file from any static ho
 ## Library art
 
 Tops 06T to 26T and bottoms 01B to 26B now come from the Garment Linework Library crops, traced into vector (SVG) art, so the Fitting room and Technical tab use the same shapes as the library. The tracing is approximate because the source crops are small grayscale pictures. Pieces 01T to 05T keep their original linework, and 21T (tabs and belt) is left out. Replace any piece with your own SVG using Upload. Page size defaults now read XS to 4XL.
+
+### Replace library art
+
+In the Detail library, the Garment art panel lists every top and bottom. Click one to replace its drawing, or use Replace by file name and drop several files named by code, like `07T.svg` or `14B-trouser.png`. PNG, JPG, WebP and SVG all come in as plain RGB. With Keep the lines and clear the fills on, light and gray fills are cleared so the Fitting room fill color changes without touching the linework. Drawings that are mostly dark fill are kept as drawn. Restore brings the original back. Replacements are kept in your browser, so use Save my work to keep them.
