@@ -27,7 +27,15 @@ Five are working now. Fit check is third in the bar and still greyed out.
 4. **Fitting room.** Put pieces on the figure, change color and size, and save looks.
 5. **Technical.** Makes a technical page for one garment: front and back flats, pattern pieces, a cutting guide, assembly steps and notes, linked back to the cover.
 
-Your work stays in your browser. Use Save my work to download it as a file and Open my work to load it again.
+## Saving, opening and resetting
+
+Your work saves by itself in your browser, on your device. Clearing browser data, using a private window or switching devices loses it, so download a copy now and then. Everything is under **My work: save, open, reset** in the left panel.
+
+- **Save everything.** One file with your lookbook, looks, planner answers and every upload.
+- **Save library uploads only.** A file with just your pictures, pieces and detail pictures, so you can reuse a library in another lookbook.
+- **Open a saved file.** A file with everything replaces what you have now. A library-only file adds its uploads to yours.
+- **Undo and redo.** The Undo and Redo buttons at the top of the left panel cover the figure, board, lookbook pages, saved looks and planner answers. After a reset or a deleted upload, a bar offers Undo for 10 seconds. A reload clears that, so save a copy first if you might want the work back.
+- **Reset a section.** Lookbook pages, Garment planner answers, Fitting room, Technical pages, Detail library pictures, or your uploaded pictures and pieces, each with a clear note of what it removes and a chance to save a copy first. There is also a reset for everything.
 
 ## Planned: fit check
 

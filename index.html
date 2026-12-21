@@ -222,7 +222,18 @@ textarea:focus{border-color:var(--blue);outline:none}
 #lbPage [data-panel]{cursor:pointer;outline:2px dashed transparent;outline-offset:-2px}
 #lbPage:not(.preview) [data-panel]:hover{outline-color:rgba(47,111,181,.5)}
 .mode.soon{opacity:.55;cursor:not-allowed}.mode .soon-tag{display:block;width:max-content;margin:3px auto 0}.soon-tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border:1.5px dashed currentColor;border-radius:999px;padding:1px 7px;margin-left:2px}
-#aiBtn{margin-top:4px}
+#workDlg{max-width:min(620px,calc(100vw - 24px));width:100%;box-sizing:border-box;border:2px solid var(--line);border-radius:16px;background:var(--paper);color:inherit;padding:18px;max-height:calc(100vh - 24px);overflow:auto}
+#workDlg::backdrop{background:rgba(20,20,24,.55)}
+#workDlg h2{margin:0 0 8px}#workDlg h3{margin:16px 0 6px;font-size:15px}#workDlg p{line-height:1.45}
+#workDlg .row{display:flex;flex-wrap:wrap;gap:8px}
+#workClose{margin-top:14px}
+.wk-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.wk-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;border:2px solid var(--line);border-radius:12px;padding:8px 10px}
+.wk-list .nm{font-weight:700}.wk-list .ct{display:block;font-size:13px;opacity:.75;font-weight:400}
+.wk-list li.all{border-color:var(--bad,#b3261e)}
+#aiBtn,#workBtn{margin-top:4px}
+#undoBar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--paper);border-radius:14px;padding:8px 8px 8px 16px;box-shadow:0 4px 18px rgba(0,0,0,.3);max-width:calc(100vw - 24px);font-weight:600}
+#undoBar[hidden]{display:none}#undoBar .btn{background:var(--paper);color:var(--ink)}
 #aiDlg{max-width:min(680px,calc(100vw - 24px));width:100%;box-sizing:border-box;border:2px solid var(--line);border-radius:16px;background:var(--paper);color:inherit;padding:18px;max-height:calc(100vh - 24px);overflow:auto}
 #aiDlg::backdrop{background:rgba(20,20,24,.55)}
 #aiDlg h2{margin:0 0 8px}
@@ -363,6 +374,7 @@ textarea:focus{border-color:var(--blue);outline:none}
       <button class="btn quiet" id="openWork" title="Open a work file you saved before">&#x2B06; Open my work</button>
       <input type="file" id="openFile" accept=".json,application/json" hidden>
     </div>
+    <button class="btn quiet" id="workBtn" aria-haspopup="dialog">My work: save, open, reset</button>
     <button class="btn quiet" id="aiBtn" aria-haspopup="dialog">Use of AI assistance</button>
     <p class="help small" id="inspoNote">Inspired by <em>Survival of the Thickest</em>, the Netflix series co-created by Michelle Buteau and Danielle Sanchez-Witzel, based on Buteau&rsquo;s 2020 essay collection of the same name. Not affiliated with or endorsed by its creators.</p>
   </aside>
@@ -419,6 +431,23 @@ textarea:focus{border-color:var(--blue);outline:none}
   <aside class="inspector" id="lbInspector" aria-label="Lookbook settings"></aside>
   <aside class="inspector" id="inspector" aria-label="Style" hidden></aside>
 </div>
+<div id="undoBar" role="status" aria-live="polite" hidden><span id="undoMsg"></span><button class="btn small" id="undoBarBtn">Undo</button></div>
+<dialog id="workDlg" aria-labelledby="workTitle">
+  <h2 id="workTitle">My work</h2>
+  <div id="workMain">
+    <p>Your work saves by itself in this browser on this device. Clearing browser data, using a private window, or switching devices loses it, so download a copy now and then.</p>
+    <h3>Save a copy</h3>
+    <div class="row"><button class="btn" id="wkSaveAll">Save everything</button><button class="btn" id="wkSaveLib">Save library uploads only</button></div>
+    <p class="help small">Everything: lookbook, looks, planner answers, and every upload. Library uploads: your pictures, pieces and detail pictures, with no pages or looks.</p>
+    <h3>Open a copy</h3>
+    <div class="row"><button class="btn" id="wkOpen">Open a saved file</button></div>
+    <p class="help small">A file with everything replaces what you have now. A library-only file adds its uploads to yours.</p>
+    <h3>Reset a section</h3>
+    <ul class="wk-list" id="wkList"></ul>
+  </div>
+  <div id="workConfirm" hidden></div>
+  <form method="dialog" id="workClose"><button class="btn quiet">Close</button></form>
+</dialog>
 <dialog id="aiDlg" aria-labelledby="aiTitle">
   <h2 id="aiTitle">Use of AI assistance</h2>
   <p>Monica Leslie designed and directs Lookbook Studio and is responsible for it. Three AI tools helped: Perplexity wrote the code and first drafts of the help text, Gemini reworked the garment linework, and Copilot converted drawings to SVG in batches. They are tools, not authors. Roles follow the CRediT contributor taxonomy.</p>
@@ -614,7 +643,7 @@ function load() {
 
 /* ---------- undo ---------- */
 var undoS = [], redoS = [], lastSnap = null;
-function snap() { return JSON.stringify({placed:state.placed, board:state.board, name:state.name, lb:state.lb || null}); }
+function snap() { return JSON.stringify({placed:state.placed, board:state.board, name:state.name, lb:state.lb || null, looks:state.looks || [], lookId:state.lookId || null, ux:state.ux || null, hidden:state.hidden || []}); }
 function commit() {
   var s = snap();
   if (s !== lastSnap) { if (lastSnap !== null) { undoS.push(lastSnap); if (undoS.length > 100) undoS.shift(); } redoS = []; lastSnap = s; }
@@ -622,6 +651,7 @@ function commit() {
 }
 function applySnap(s) {
   var o = JSON.parse(s); state.placed = o.placed; state.board = o.board; state.name = o.name; if (o.lb) state.lb = o.lb;
+  if (o.looks) { state.looks = o.looks; state.lookId = o.lookId || null; } if (o.ux) state.ux = o.ux; if (o.hidden) state.hidden = o.hidden;
   if (selected && !itemByKey(selected)) selected = null;
   renderAll(); save(); updUndo();
 }
@@ -1239,7 +1269,7 @@ function hidePiece(id) {
   commit(); renderAll(); say(p.name + ' removed from the library. Show removed pieces brings it back.');
 }
 function delMedia(id) {
-  var m = MEDIA[id]; if (!m) return;
+  var m = MEDIA[id]; if (!m) return; armSafety(m.name + ' deleted.');
   var P = state.placed;
   ['top', 'bottom', 'sleeve'].forEach(function (k) { if (P[k] && P[k].id === id) P[k] = null; });
   P.details = P.details.filter(function (d) { return d.id !== id; });
@@ -1268,16 +1298,16 @@ $('#saveLook').addEventListener('click', function () {
   if (idx >= 0) {
     var cur = state.looks[idx]; cur.placed = JSON.parse(JSON.stringify(P)); cur.board = JSON.parse(JSON.stringify(state.board));
     if (state.name && state.name !== 'Untitled look') cur.name = state.name;
-    save(); renderLooks(); if (mode === 'lookbook' || mode === 'technical') renderLb(); say(cur.name + ' updated. Lookbook pages that use it show the new version.'); return;
+    commit(); renderLooks(); if (mode === 'lookbook' || mode === 'technical') renderLb(); say(cur.name + ' updated. Lookbook pages that use it show the new version.'); return;
   }
   var nl = {id:lbUid('lk'), name:nm, placed:JSON.parse(JSON.stringify(P)), board:JSON.parse(JSON.stringify(state.board))};
   state.looks.push(nl); state.lookId = nl.id;
-  save(); renderLooks(); say(nm + ' saved. Click Save again to update it, or Save as new look to keep both.');
+  commit(); renderLooks(); say(nm + ' saved. Click Save again to update it, or Save as new look to keep both.');
 });
 $('#saveNewLook').addEventListener('click', function () { state.lookId = null; $('#saveLook').click(); });
 $('#looks').addEventListener('click', function (e) {
   var x = e.target.closest('[data-del-look]');
-  if (x) { var i = +x.dataset.delLook, nm = state.looks[i].name; state.looks.splice(i, 1); save(); renderLooks(); say(nm + ' deleted.'); return; }
+  if (x) { var i = +x.dataset.delLook, nm = state.looks[i].name; state.looks.splice(i, 1); if (state.lookId && !state.looks.some(function (l) { return l.id === state.lookId; })) state.lookId = null; commit(); renderLooks(); if (mode === 'lookbook' || mode === 'technical') renderLb(); say(nm + ' deleted. Undo brings it back.'); return; }
   var mk = e.target.closest('[data-mk-page]');
   if (mk) { var lk0 = state.looks[+mk.dataset.mkPage]; makeLookPage(lk0); setMode('lookbook', true); say(lk0.name + ' page made. The cover has a button to it, and it links back.'); return; }
   var b = e.target.closest('[data-look]'); if (!b) return;
@@ -1383,6 +1413,7 @@ function renderReflect() {
 }
 function toggleIn(arr, v) { var i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); return arr; }
 $('#reflectPanel').addEventListener('input', function (e) { var t = e.target; if (t.dataset.about) { state.ux.about[t.dataset.about] = t.value; save(); renderWearer(); } });
+$('#reflectPanel').addEventListener('change', function (e) { if (e.target.dataset && e.target.dataset.about) commit(); });
 $('#reflectPanel').addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b) return; var d = b.dataset, ux = state.ux, focusSel;
   if (d.goMode) { setMode(d.goMode); return; }
@@ -1392,7 +1423,7 @@ $('#reflectPanel').addEventListener('click', function (e) {
   else if (d.check) { var c2 = ux.checks[d.check] = ux.checks[d.check] || {}; c2.r = c2.r === d.r ? '' : d.r; focusSel = '[data-check="' + d.check + '"][data-r="' + d.r + '"]'; }
   else if (d.checkWho) { var c3 = ux.checks[d.checkWho] = ux.checks[d.checkWho] || {}; c3.who = toggleIn(c3.who || [], d.who); focusSel = '[data-check-who="' + d.checkWho + '"][data-who="' + d.who + '"]'; }
   else return;
-  save(); renderReflect(); var f = $('#reflectPanel').querySelector(focusSel); if (f) f.focus();
+  commit(); renderReflect(); var f = $('#reflectPanel').querySelector(focusSel); if (f) f.focus();
 });
 
 /* ================= Modes and global ================= */
@@ -1411,6 +1442,89 @@ function setMode(m, quiet) {
   if (!quiet) say(m === 'lookbook' ? 'Lookbook. Drop looks and words into panels, and link your pages.' : m === 'planner' ? 'Garment planner. Answer the questions about who the garment is for.' : m === 'library' ? 'Detail library. Upload and sort reference pictures for each garment detail.' : m === 'technical' ? 'Technical. Make a technical page for one garment: flats, pattern pieces, and assembly steps.' : 'Fitting room. Put pieces on the figure and save looks.');
 }
 $('#modeSwitch').addEventListener('click', function (e) { var b = e.target.closest('.mode'); if (b && !b.disabled) setMode(b.dataset.mode); });
+
+
+/* ---------- undo for resets and deleted uploads ---------- */
+var safety = null, safetyT = null;
+function hideSafety() { clearTimeout(safetyT); safety = null; $('#undoBar').hidden = true; }
+function armSafety(msg) {
+  try { safety = JSON.stringify({state:state, media:MEDIA}); } catch (e) { safety = null; return; }
+  $('#undoMsg').textContent = msg; $('#undoBar').hidden = false;
+  clearTimeout(safetyT); safetyT = setTimeout(hideSafety, 10000);
+}
+$('#undoBarBtn').addEventListener('click', function () {
+  if (!safety) return; var o = JSON.parse(safety); hideSafety();
+  state = Object.assign(freshState(), o.state); state.placed = Object.assign(freshState().placed, o.state.placed || {}); state.board = Object.assign(freshState().board, o.state.board || {}); state.ux = Object.assign(freshState().ux, o.state.ux || {});
+  MEDIA = o.media || {}; MASKS = {}; selected = null; lbSel = null; lbArmed = null; lbMenu = false;
+  saveMedia(); commit(); renderAll(); if (mode === 'planner') renderReflect(); if (mode === 'library') renderDetLib(); say('Brought back.');
+});
+
+/* ================= My work: save, open, reset ================= */
+function wkRefs(prefix, test) { var n = 0; lbState().pages.forEach(function (pg) { pg.panels.forEach(function (pn) { pn.imgs.forEach(function (r) { if (r.indexOf(prefix) === 0 && (!test || test(r.slice(prefix.length)))) n++; }); }); }); return n; }
+function wkDropRefs(prefix, test) { lbState().pages.forEach(function (pg) { pg.panels.forEach(function (pn) { pn.imgs = pn.imgs.filter(function (r) { return !(r.indexOf(prefix) === 0 && (!test || test(r.slice(prefix.length)))); }); }); }); }
+function wkKeys(kinds) { return Object.keys(MEDIA).filter(function (k) { return kinds.indexOf(MEDIA[k].kind) >= 0; }); }
+function wkTechPages() { return lbState().pages.filter(function (p) { return /^Technical:/.test(p.name); }); }
+function wkPlural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+var WK = [
+  {id:'lookbook', name:'Lookbook pages', count: function () { var lb = lbState(); return wkPlural(lb.pages.length, 'page', 'pages') + ', ' + wkPlural(lb.words.length, 'word block', 'word blocks'); },
+    what:'All lookbook pages, panels and words go back to the starter cover. Technical pages are removed with them. Your uploads, looks and answers stay.',
+    run: function () { state.lb = null; lbState(); }},
+  {id:'planner', name:'Garment planner answers', count: function () { var u = state.ux, n = Object.keys(u.about || {}).filter(function (k) { return u.about[k]; }).length + Object.keys(u.chips || {}).length + Object.keys(u.checks || {}).length; return n ? wkPlural(n, 'answer', 'answers') : 'Nothing answered yet'; },
+    what:'Your answers about who the garment is for, where it is worn, and the checks you ticked.',
+    run: function () { state.ux = freshState().ux; }},
+  {id:'fitting', name:'Fitting room', count: function () { return wkPlural(state.looks.length, 'saved look', 'saved looks') + (onBoardIds().length ? ', pieces on the figure' : ''); },
+    what:'The figure goes back to empty, the body type and board settings reset, and all saved looks are deleted. Looks used in lookbook pages are taken off those pages. Removed library pieces come back.',
+    run: function () { var f = freshState(); state.placed = f.placed; state.board = f.board; state.name = f.name; state.looks = []; state.lookId = null; state.hidden = []; selected = null; wkDropRefs('look:'); }},
+  {id:'technical', name:'Technical pages', count: function () { return wkPlural(wkTechPages().length, 'technical page', 'technical pages'); },
+    what:'Technical pages are deleted, along with the cover buttons that link to them. Other pages stay.',
+    run: function () { var lb = lbState(), gone = wkTechPages().map(function (p) { return p.id; }); lb.pages = lb.pages.filter(function (p) { return gone.indexOf(p.id) < 0; });
+      var dead = lb.words.filter(function (w) { return w.go && w.go.indexOf('page:') === 0 && gone.indexOf(w.go.slice(5)) >= 0; }).map(function (w) { return w.id; });
+      dead.forEach(function (id) { detachWord(id); }); lb.words = lb.words.filter(function (w) { return dead.indexOf(w.id) < 0; });
+      if (gone.indexOf(lb.cur) >= 0 || !lb.cur) lb.cur = lb.pages[0].id; lbSel = null; }},
+  {id:'detail', name:'Detail library pictures', count: function () { return wkPlural(wkKeys(['det']).length, 'picture', 'pictures'); },
+    what:'Every picture in the Detail library is deleted, and removed from lookbook panels. The terms stay.',
+    run: function () { wkKeys(['det']).forEach(function (k) { delete MEDIA[k]; }); wkDropRefs('det:'); }},
+  {id:'uploads', name:'My uploaded pictures and pieces', count: function () { return wkPlural(wkKeys(['lb', 'piece', 'print', 'bg']).length, 'upload', 'uploads'); },
+    what:'Your uploaded lookbook pictures, pieces, prints and board backgrounds are deleted, and taken off the figure, saved looks and lookbook panels. The built-in library stays.',
+    run: function () { var ks = wkKeys(['lb', 'piece', 'print', 'bg']), P = state.placed;
+      function clean(pl) { ['top', 'bottom', 'sleeve'].forEach(function (k) { if (pl[k] && ks.indexOf(pl[k].id) >= 0) pl[k] = null; }); pl.details = (pl.details || []).filter(function (d) { return ks.indexOf(d.id) < 0; }); }
+      clean(P); state.looks.forEach(function (l) { clean(l.placed); if (l.board && ks.indexOf(l.board.bgImg) >= 0) l.board.bgImg = null; });
+      if (ks.indexOf(state.board.bgImg) >= 0) state.board.bgImg = null;
+      wkDropRefs('up:'); wkDropRefs('piece:', function (id) { return ks.indexOf(id) >= 0; });
+      ks.forEach(function (k) { delete MEDIA[k]; delete MASKS[k]; }); selected = null; }},
+  {id:'all', all:true, name:'Everything', count: function () { return 'All of the above'; },
+    what:'The whole studio goes back to how it was on your first visit.',
+    run: function () { state = freshState(); MEDIA = {}; MASKS = {}; selected = null; lbSel = null; lbArmed = null; undoS = []; redoS = []; lastSnap = null; }}
+];
+function wkRender() {
+  var ul = $('#wkList'); ul.innerHTML = '';
+  WK.forEach(function (w) {
+    var li = el('li', w.all ? 'all' : ''), d = el('div'); d.appendChild(el('span', 'nm', w.name)); d.appendChild(el('span', 'ct', w.count()));
+    var b = el('button', 'btn quiet small danger', 'Reset'); b.dataset.wk = w.id; b.setAttribute('aria-label', 'Reset ' + w.name);
+    li.appendChild(d); li.appendChild(b); ul.appendChild(li);
+  });
+}
+function wkClose() { var d = $('#workDlg'); if (d.close) d.close(); else d.removeAttribute('open'); }
+function wkAfter() {
+  saveMedia(); commit(); renderAll(); if (mode === 'planner') renderReflect(); if (mode === 'library') renderDetLib();
+}
+$('#workBtn').addEventListener('click', function () { $('#workMain').hidden = false; $('#workConfirm').hidden = true; $('#workClose').hidden = false; wkRender(); var d = $('#workDlg'); if (d.showModal) d.showModal(); else d.setAttribute('open', ''); });
+$('#wkSaveAll').addEventListener('click', function () { wkClose(); $('#saveWork').click(); });
+$('#wkSaveLib').addEventListener('click', function () { wkClose(); offer('lookbook-studio-library.json', JSON.stringify({app:'lookbook-studio', v:2, kind:'library', media:MEDIA}), 'application/json'); });
+$('#wkOpen').addEventListener('click', function () { wkClose(); $('#openFile').click(); });
+$('#wkList').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-wk]'); if (!b) return; var w = WK.filter(function (x) { return x.id === b.dataset.wk; })[0], C = $('#workConfirm'); C.innerHTML = '';
+  C.appendChild(el('h3', '', 'Reset ' + w.name.toLowerCase() + '?')); C.appendChild(el('p', '', w.what)); C.appendChild(el('p', 'help small', 'Now: ' + w.count() + '. You can undo it for 10 seconds right afterwards, but a reload clears that, so save a copy first if you might want it back.'));
+  var r = el('div', 'row'), sv = el('button', 'btn', 'Save a copy first'), go = el('button', 'btn danger', 'Yes, reset'), no = el('button', 'btn quiet', 'Cancel');
+  sv.dataset.wkAct = 'save'; go.dataset.wkAct = 'go'; go.dataset.wk = w.id; no.dataset.wkAct = 'no'; r.appendChild(sv); r.appendChild(go); r.appendChild(no); C.appendChild(r);
+  $('#workMain').hidden = true; $('#workClose').hidden = true; C.hidden = false; go.focus();
+});
+$('#workConfirm').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-wk-act]'); if (!b) return;
+  if (b.dataset.wkAct === 'save') { $('#saveWork').click(); return; }
+  if (b.dataset.wkAct === 'go') { var w = WK.filter(function (x) { return x.id === b.dataset.wk; })[0]; armSafety(w.name + ' reset.'); w.run(); wkAfter(); wkClose(); return; }
+  $('#workMain').hidden = false; $('#workClose').hidden = false; $('#workConfirm').hidden = true;
+});
 $('#aiBtn').addEventListener('click', function () { var d = $('#aiDlg'); if (d.showModal) d.showModal(); else d.setAttribute('open', ''); });
 $('#undoBtn').addEventListener('click', undo); $('#redoBtn').addEventListener('click', redo);
 document.addEventListener('keydown', function (e) {
@@ -1450,7 +1564,7 @@ $('#dlLook').addEventListener('click', function () {
   offer(slug(state.name) + '.svg', svg, 'image/svg+xml');
 });
 $('#saveWork').addEventListener('click', function () {
-  offer('lookbook-studio-work.json', JSON.stringify({app:'lookbook-studio', v:2, state:state, media:MEDIA}), 'application/json');
+  offer('lookbook-studio-work.json', JSON.stringify({app:'lookbook-studio', v:2, kind:'all', state:state, media:MEDIA}), 'application/json');
 });
 $('#openWork').addEventListener('click', function () { $('#openFile').click(); });
 $('#openFile').addEventListener('change', function (e) {
@@ -1459,6 +1573,11 @@ $('#openFile').addEventListener('change', function (e) {
   r.onload = function () {
     try {
       var o = JSON.parse(r.result); if ((o.app !== 'garment-planner' && o.app !== 'lookbook-studio')) throw 0;
+      if (o.kind === 'library') {
+        var add = o.media || {}, n = 0, pre = {piece:'u', print:'pr', lb:'lb', det:'dt', bg:'bg'};
+        Object.keys(add).forEach(function (k) { var m = add[k]; if (!m || !m.src || !pre[m.kind]) return; MEDIA[nextId(pre[m.kind])] = m; n++; });
+        saveMedia(); renderAll(); if (mode === 'library') renderDetLib(); say(n + (n === 1 ? ' upload' : ' uploads') + ' added to your library.'); return;
+      }
       state = Object.assign(freshState(), o.state); MEDIA = o.media || {}; MASKS = {}; selected = null; lbSel = null; lbArmed = null; fixLooks();
       saveMedia(); undoS = []; redoS = []; lastSnap = null; commit(); renderAll(); say('Your work is open.');
     } catch (er) { say('That file isn\u2019t Garment Planner work. Open a file made with Save my work.'); }
@@ -1902,9 +2021,9 @@ $('#lbMaker').addEventListener('click', function (e) { var b = e.target.closest(
 $('#lbSide').addEventListener('click', function (e) {
   if (suppressClick) return;
   var d0 = e.target.closest('[data-del-lb]');
-  if (d0) { var id = d0.dataset.delLb, nm = MEDIA[id].name; delete MEDIA[id]; lbState().pages.forEach(function (pg) { pg.panels.forEach(function (pn) { pn.imgs = pn.imgs.filter(function (r) { return r !== 'up:' + id; }); }); }); saveMedia(); commit(); renderLb(); say(nm + ' deleted.'); return; }
+  if (d0) { var id = d0.dataset.delLb, nm = MEDIA[id].name; armSafety(nm + ' deleted.'); delete MEDIA[id]; lbState().pages.forEach(function (pg) { pg.panels.forEach(function (pn) { pn.imgs = pn.imgs.filter(function (r) { return r !== 'up:' + id; }); }); }); saveMedia(); commit(); renderLb(); say(nm + ' deleted.'); return; }
   var dd = e.target.closest('[data-del-lb-det]');
-  if (dd) { var kd = dd.dataset.delLbDet, nd = MEDIA[kd] ? MEDIA[kd].term : 'Picture'; delete MEDIA[kd]; lbState().pages.forEach(function (pg) { pg.panels.forEach(function (pn) { pn.imgs = pn.imgs.filter(function (r) { return r !== 'det:' + kd; }); }); }); saveMedia(); commit(); renderLb(); say(nd + ' picture deleted.'); return; }
+  if (dd) { var kd = dd.dataset.delLbDet, nd = MEDIA[kd] ? MEDIA[kd].term : 'Picture'; armSafety(nd + ' picture deleted.'); delete MEDIA[kd]; lbState().pages.forEach(function (pg) { pg.panels.forEach(function (pn) { pn.imgs = pn.imgs.filter(function (r) { return r !== 'det:' + kd; }); }); }); saveMedia(); commit(); renderLb(); say(nd + ' picture deleted.'); return; }
   var dp = e.target.closest('[data-del-lb-piece]');
   if (dp) { var pid = dp.dataset.delLbPiece; lbState().pages.forEach(function (pg) { pg.panels.forEach(function (pn) { pn.imgs = pn.imgs.filter(function (r) { return r !== 'piece:' + pid; }); }); }); hidePiece(pid); return; }
   var dl = e.target.closest('[data-del-look-lb]');
@@ -2100,7 +2219,7 @@ $('#planStage').addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b) return;
   if (b.dataset.detAdd) { detTerm = b.dataset.detAdd; $('#detFile').click(); return; }
   if (b.id === 'detBulk') { detTerm = null; $('#detFile').click(); return; }
-  if (b.dataset.delDet) { var k = b.dataset.delDet, nm = MEDIA[k].name; delete MEDIA[k]; lbState().pages.forEach(function (pg) { pg.panels.forEach(function (pn) { pn.imgs = pn.imgs.filter(function (r) { return r !== 'det:' + k; }); }); }); saveMedia(); commit(); renderDetLib(); say(nm + ' deleted.'); return; }
+  if (b.dataset.delDet) { var k = b.dataset.delDet, nm = MEDIA[k].name; armSafety(nm + ' deleted.'); delete MEDIA[k]; lbState().pages.forEach(function (pg) { pg.panels.forEach(function (pn) { pn.imgs = pn.imgs.filter(function (r) { return r !== 'det:' + k; }); }); }); saveMedia(); commit(); renderDetLib(); say(nm + ' deleted.'); return; }
   if (b.id === 'termAdd') {
     var i = $('#termIn'), v = i.value.trim().replace(/\s+/g, ' '); if (!v) { i.focus(); return; }
     v = v.charAt(0).toUpperCase() + v.slice(1);
