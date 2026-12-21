@@ -23,7 +23,7 @@ Five are working now. Fit check is third in the bar and still greyed out.
 
 1. **Lookbook.** Lay out pages from panels. Drop pictures and words into panels, size them, link pages together, and preview the buttons.
 2. **Garment planner.** Questions about who the garment is for, where they will wear it, and what they will do in it, checked against the pieces in the look.
-3. **Detail library.** Reference pictures for each garment detail (peplum, godet and so on). Name a file after the detail and it sorts under that term.
+3. **Detail library.** Reference pictures for each garment detail (peplum, godet and so on). Name a file after the detail and it sorts under that term. Each term has a small question-mark button. Hover, focus or tap it for a plain-language meaning.
 4. **Fitting room.** Put pieces on the figure, change color and size, and save looks.
 5. **Technical.** Makes a technical page for one garment: front and back flats, pattern pieces, a cutting guide, assembly steps and notes, linked back to the cover.
    You can start from the pattern inventory, a saved look, or what is on the figure now. The page then picks up the details from the pieces in the Fitting room, the details ticked in the Garment planner, and the Detail library pictures. You can untick any detail. It adds numbered pattern callouts, assembly steps in a usual sewing order, and an annotation key that explains the marks used (callouts, cutting and stitching lines, grainline, notches, darts and so on). Marks vary between pattern companies, so the key defines them for that page. A refresh button updates those panels when your selections change, and leaves panels you wrote yourself alone. Details without a built-in note are marked as needing your own.

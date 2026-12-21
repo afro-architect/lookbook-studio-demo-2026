@@ -233,6 +233,7 @@ textarea:focus{border-color:var(--blue);outline:none}
 .wk-list li.all{border-color:var(--bad,#b3261e)}
 #aiBtn,#workBtn{margin-top:4px}
 #tcChips{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}.tc-chip{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;border:2px solid var(--line);border-radius:10px;padding:6px 10px;font-weight:700;font-size:14px;background:var(--paper);cursor:pointer}.tc-chip input{width:auto;margin:0}.tc-chip small{font-weight:400;opacity:.7;font-size:12px}#tcSrc{width:100%;box-sizing:border-box;padding:6px 8px;border:2px solid var(--line);border-radius:8px;font:inherit;margin:2px 0 8px;background:var(--paper);color:inherit}
+.tip{position:relative;display:inline-block;margin-left:6px}.tip-b{width:22px;height:22px;min-width:22px;padding:0;border-radius:50%;border:2px solid var(--line);background:var(--paper);font:700 13px/1 inherit;cursor:help;color:inherit}.tip-pop{display:none;position:absolute;left:0;top:28px;z-index:30;width:min(260px,70vw);padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:#1C1C20;color:#fff;font-size:13px;font-weight:400;line-height:1.35;box-shadow:0 4px 14px rgba(0,0,0,.25)}.tip:hover .tip-pop,.tip.open .tip-pop,.tip-b:focus-visible+.tip-pop{display:block}.tip-pop.flip{left:auto;right:0}
 #tcSelBox[hidden],#tcInvBox[hidden]{display:none}
 #undoBar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--paper);border-radius:14px;padding:8px 8px 8px 16px;box-shadow:0 4px 18px rgba(0,0,0,.3);max-width:calc(100vw - 24px);font-weight:600}
 #undoBar[hidden]{display:none}#undoBar .btn{background:var(--paper);color:var(--ink)}
@@ -300,7 +301,7 @@ textarea:focus{border-color:var(--blue);outline:none}
 .term-card{background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .term-card.has{border-color:var(--ink)}
 .term-h{display:flex;flex-direction:column;gap:1px}
-.term-h h3{margin:0;font-size:15.5px}
+.term-hr{display:flex;align-items:center}.term-h h3{margin:0;font-size:15.5px}
 .term-imgs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .term-imgs .tile img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:6px;border:1px solid var(--line)}
 .term-imgs .img-del{width:22px;height:22px;font-size:11px;top:2px;right:2px}
@@ -2242,7 +2243,7 @@ function renderTechSel() {
     if (!all.length) box.appendChild(el('p', 'help small', 'No details yet. Put pieces on the figure in the Fitting room, or tick details in the Garment planner.'));
     all.forEach(function (x) {
       var lab = el('label', 'tc-chip'), cb = el('input'); cb.type = 'checkbox'; cb.checked = tcOff.indexOf(x.term) < 0; cb.dataset.term = x.term;
-      lab.appendChild(cb); lab.appendChild(document.createTextNode(' ' + x.term)); lab.appendChild(el('small', '', x.why.join(', '))); box.appendChild(lab);
+      lab.appendChild(cb); lab.appendChild(document.createTextNode(' ' + x.term)); lab.title = tipFor(x.term); lab.appendChild(el('small', '', x.why.join(', '))); box.appendChild(lab);
     });
   }
   var pg = curPage(), rb = $('#tcRefresh'); rb.hidden = !(mode === 'technical' && pg.tech);
@@ -2463,6 +2464,64 @@ function matchTerm(fn) {
   allTerms().forEach(function (t) { var tl = t.toLowerCase(); if (n.indexOf(tl) >= 0 && (!best || tl.length > best.length)) best = t; });
   return best || 'Unsorted';
 }
+
+/* Plain-language meanings for the detail terms, shown on hover, focus or tap in the Detail library */
+var GLOSS = {
+  'Adjustable waist':'A waist you can make bigger or smaller, with ties, elastic, buttons or a drawstring.',
+  'Asymmetric drape':'Cloth that hangs in folds and is not the same on the left and right sides.',
+  'Back vent':'A slit at the bottom of the back seam, so you can move and sit easily.',
+  'Banded waist':'A flat strip of cloth sewn around the waist. It holds the shape and gives a clean top edge.',
+  'Bustier':'A fitted top that hugs the chest and waist. It often has boning or inner support and no straps.',
+  'Cap sleeve':'A very short sleeve that covers just the top of the shoulder.',
+  'Closure':'Anything that opens and closes a garment: zipper, buttons, snaps, hooks or ties.',
+  'Cropped':'Cut shorter than usual, such as a top that ends above the waist.',
+  'Darts':'Folded wedges sewn into cloth. They shape flat fabric around the chest, waist or hips.',
+  'Deep V':'A neckline that dips low in a V shape.',
+  'Drape':'How soft cloth hangs and falls in folds.',
+  'Fitted bodice':'The top part of a dress or garment, cut close to the body.',
+  'Gathered':'Cloth pulled in along a line of stitches, so it bunches into soft folds.',
+  'Halter':'A top held up by a strap that goes around the back of the neck, leaving the shoulders and back bare.',
+  'Harem':'Pants that are full through the hips and thighs, and gathered in at the ankle.',
+  'Keyhole':'A small, rounded opening, often at the neckline or back, shaped like an old keyhole.',
+  'Long sleeve':'A sleeve that goes all the way to the wrist.',
+  'Maxi':'A long length that reaches the ankle or the floor.',
+  'Mermaid flare':'A skirt that fits close to the knee, then flares out into a wide hem.',
+  'Off-shoulder':'A neckline that sits below the shoulders and leaves them bare.',
+  'One-shoulder':'A top with a strap or sleeve on only one shoulder.',
+  'Origami fold':'Cloth folded in sharp, flat creases, like folded paper, and held in place with stitching.',
+  'Pencil':'A straight, slim skirt that fits close from the hip to the hem.',
+  'Peplum':'A short flared piece attached at the waist of a top, like a small skirt.',
+  'Pleats':'Folds of cloth pressed or stitched in place. They add shape and room to move.',
+  'Pocket':'A small pouch of cloth sewn into or onto a garment.',
+  'Pressed crease':'A sharp fold line pressed down the front of a leg with an iron.',
+  'Relaxed fit':'Cut with extra room, so the garment does not cling to the body.',
+  'Shorts':'Pants that end above the knee.',
+  'Slim leg':'Pants that fit close through the leg.',
+  'Statement sleeve':'A sleeve that is the main feature of the outfit, such as a big puff, a ruffle or a dramatic shape.',
+  'Structured shoulder':'A shoulder with shape built in, using padding, stiff lining or a firm seam.',
+  'Sweetheart neckline':'A neckline shaped like the top of a heart, with a dip in the middle and two curves.',
+  'Tailored':'Cut and sewn to fit the body closely, with sharp seams and pressed edges.',
+  'Trims':'Extra decoration added to a garment, like ribbon, lace, piping or beads.',
+  'Wide leg':'Pants that are loose and wide from the hip down to the hem.',
+  'Wrap':'A garment that folds across the body and closes with a tie or a fastener.',
+  'Unsorted':'Pictures whose file names did not match a term. Move each one to the right term.'
+};
+function flipTip(t) { var p = t.querySelector('.tip-pop'); if (!p) return; p.classList.remove('flip'); var save = p.style.display; p.style.display = 'block'; var r = p.getBoundingClientRect(); p.style.display = save; if (r.right > window.innerWidth - 8) p.classList.add('flip'); }
+document.addEventListener('mouseover', function (e) { var t = e.target.closest && e.target.closest('.tip'); if (t) flipTip(t); });
+document.addEventListener('focusin', function (e) { var t = e.target.closest && e.target.closest('.tip'); if (t) flipTip(t); });
+function tipFor(term) { return GLOSS[term] || ''; }
+function addTip(host, term) {
+  var d = tipFor(term); if (!d) return;
+  var b = el('button', 'tip-b', '?'); b.type = 'button'; b.setAttribute('aria-label', 'What does ' + term + ' mean?'); b.setAttribute('aria-expanded', 'false');
+  var pop = el('span', 'tip-pop', d); pop.setAttribute('role', 'tooltip'); pop.id = 'tip-' + term.replace(/[^a-z0-9]/gi, '') + '-' + (addTip.n = (addTip.n || 0) + 1); b.setAttribute('aria-describedby', pop.id);
+  var w = el('span', 'tip'); w.appendChild(b); w.appendChild(pop); host.appendChild(w);
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('.tip-b');
+  document.querySelectorAll('.tip.open').forEach(function (t) { if (!b || t !== b.parentNode) { t.classList.remove('open'); t.firstChild.setAttribute('aria-expanded', 'false'); } });
+  if (b) { e.preventDefault(); e.stopPropagation(); flipTip(b.parentNode); var o = b.parentNode.classList.toggle('open'); b.setAttribute('aria-expanded', o); }
+}, true);
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') document.querySelectorAll('.tip.open').forEach(function (t) { t.classList.remove('open'); }); });
 function renderDetLib() {
   var G = $('#detLib'); G.innerHTML = '';
   var filt = ($('#detFilter').value || '').trim().toLowerCase(), uses = {};
@@ -2470,7 +2529,7 @@ function renderDetLib() {
   allTerms().filter(function (t) { return !filt || t.toLowerCase().indexOf(filt) >= 0; }).forEach(function (term) {
     var imgs = Object.keys(MEDIA).filter(function (k) { return MEDIA[k].kind === 'det' && MEDIA[k].term === term; });
     var c = el('div', 'term-card' + (imgs.length ? ' has' : ''));
-    var h = el('div', 'term-h'); h.appendChild(el('h3', '', term));
+    var h = el('div', 'term-h'), hr = el('div', 'term-hr'); hr.appendChild(el('h3', '', term)); addTip(hr, term); h.appendChild(hr);
     var u = uses[term] || []; h.appendChild(el('span', 'help small', u.length ? 'In ' + u.slice(0, 4).join(', ') + (u.length > 4 ? ' and ' + (u.length - 4) + ' more' : '') : (term === 'Unsorted' ? 'File names that matched no term' : 'Your term')));
     c.appendChild(h);
     var g = el('div', 'term-imgs');
