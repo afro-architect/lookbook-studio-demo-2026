@@ -234,6 +234,7 @@ textarea:focus{border-color:var(--blue);outline:none}
 #aiBtn,#workBtn{margin-top:4px}
 #tcChips{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}.tc-chip{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;border:2px solid var(--line);border-radius:10px;padding:6px 10px;font-weight:700;font-size:14px;background:var(--paper);cursor:pointer}.tc-chip input{width:auto;margin:0}.tc-chip small{font-weight:400;opacity:.7;font-size:12px}#tcSrc{width:100%;box-sizing:border-box;padding:6px 8px;border:2px solid var(--line);border-radius:8px;font:inherit;margin:2px 0 8px;background:var(--paper);color:inherit}
 .tip{position:relative;display:inline-block;margin-left:6px}.tip-b{width:22px;height:22px;min-width:22px;padding:0;border-radius:50%;border:2px solid var(--line);background:var(--paper);font:700 13px/1 inherit;cursor:help;color:inherit}.tip-pop{display:none;position:absolute;left:0;top:28px;z-index:30;width:min(260px,70vw);padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:#1C1C20;color:#fff;font-size:13px;font-weight:400;line-height:1.35;box-shadow:0 4px 14px rgba(0,0,0,.25)}.tip:hover .tip-pop,.tip.open .tip-pop,.tip-b:focus-visible+.tip-pop{display:block}.tip-pop.flip{left:auto;right:0}
+.tc-colors{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 10px}.tc-colors label{display:flex;gap:6px;align-items:center;font-weight:700;font-size:13px}.tc-colors input[type=color]{width:38px;height:30px;padding:0;border:2px solid var(--line);border-radius:6px;background:none}
 #tcSelBox[hidden],#tcInvBox[hidden]{display:none}
 #undoBar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--paper);border-radius:14px;padding:8px 8px 8px 16px;box-shadow:0 4px 18px rgba(0,0,0,.3);max-width:calc(100vw - 24px);font-weight:600}
 #undoBar[hidden]{display:none}#undoBar .btn{background:var(--paper);color:var(--ink)}
@@ -345,6 +346,10 @@ textarea:focus{border-color:var(--blue);outline:none}
           <input id="tcFab" autocomplete="off">
           <label for="tcSizes" class="q">Sizes</label>
           <input id="tcSizes" autocomplete="off">
+          <label for="tcSheet" class="q">Reference sheet</label>
+          <select id="tcSheet" class="text-in"></select>
+          <p class="help small">Sheets come from the images folder. Picking an inventory design chooses its sheet. Colors change the paper and tint the gray fills. Lines stay dark.</p>
+          <div class="tc-colors"><label>Paper <input type="color" id="tcPaper" value="#ffffff"></label><label>Fabric tint <input type="color" id="tcAccent" value="#9b2335"></label><button class="btn small" id="tcColorReset" type="button">Reset colors</button></div>
           <button class="btn" id="tcMake">Make a technical page</button>
           <div id="tcSelBox" hidden>
             <p class="help small">Details found in your selections. Untick any you do not want on the page.</p>
@@ -1697,6 +1702,7 @@ function refSrc(r) {
   if (t[0] === 'look') { var lk = state.looks.filter(function (l) { return l.id === t[1]; })[0]; return lk ? lookSrc(lk) : null; }
   if (t[0] === 'piece') { var p = pieceById(t[1]); return p ? pieceSrc(p) : null; }
   if (t[0] === 'key') return keySrc(t[1]);
+  if (t[0] === 'sheet') return sheetSrc(t[1], false);
   if (t[0] === 'cut') return cutSrc(t[1]);
   if (t[0] === 'ccut') return colCutSrc(t[1]);
   if (t[0] === 'flats') return flatsSrc(t[1]);
@@ -1709,6 +1715,7 @@ function refName(r) {
   if (t[0] === 'look') { var lk = state.looks.filter(function (l) { return l.id === t[1]; })[0]; return lk ? lk.name : 'Look'; }
   if (t[0] === 'piece') { var p = pieceById(t[1]); return p ? p.code + ' ' + p.name : 'Piece'; }
   if (t[0] === 'key') return 'Annotation key';
+  if (t[0] === 'sheet') return 'Reference technical sheet';
   if (t[0] === 'cut') return 'Cutting layout';
   if (t[0] === 'ccut') return 'Pattern pieces and cutting guide';
   if (t[0] === 'flats') return 'Technical flats';
@@ -1980,6 +1987,7 @@ function techInv(name) { name = (name || '').trim().toLowerCase(); for (var i = 
   $('#tcName').addEventListener('change', function () {
     var d = techInv(this.value); if (!d) return;
     this.value = d.t;
+    SHEETS.forEach(function (x) { if (x[2] === d.n) $('#tcSheet').value = x[0]; });
     if (d.no) $('#tcNo').value = d.no; if (d.fab) $('#tcFab').value = d.fab; if (d.sizes) $('#tcSizes').value = d.sizes;
   });
 })();
@@ -2002,13 +2010,80 @@ function makeTechPage() {
   notes.words = [W(lb, 's', 'Notes'), W(lb, 'p', (d && d.note ? d.note + ' ' : '') + 'The sheets are references, not graded patterns. Start from a full-size pattern that fits, and test the fit in spare cloth.', {size:'s'})];
   var foot = PN({w:12, h:'s', bg:'#1C1C20', layout:'words'});
   foot.words = [W(lb, 'a', 'Back to the top', {go:'panel:' + hero.id, align:'center'})];
-  pg.panels = [hero, fr, bk, pcs, steps, notes, foot]; lb.pages.push(pg);
+  var shS = sheetSpecNow(); pg.panels = [hero].concat(shS ? [sheetPanel(lb, shS)] : [], [fr, bk, pcs, steps, notes, foot]); lb.pages.push(pg);
   var cp = cover.panels.filter(function (p) { return p.role === 'contents'; })[0] || cover.panels[cover.panels.length - 1];
   if (cp) cp.words.push(W(lb, 'b', 'Technical: ' + name, {go:'page:' + pg.id}));
   lb.cur = pg.id; lbSel = null; lbMenu = false; commit(); renderLb();
   say('Technical page made for ' + name + '. It links back to ' + cover.name + '. Drop your flats and sheets into the panels.');
 }
 $('#tcMake').addEventListener('click', makeTechPage);
+/* ================= Reference technical sheets (images folder) ================= */
+var SHEETS = [
+  ['08', 'Emerald Halter Back Deep V Origami Keyhole Romper', '01'], ['05', 'Asymmetrical Fold Tailored Jumpsuit', '02'], ['023', 'Portrait Collar Sculpted Jumpsuit', '03'], ['024', 'Shimmering Sunburst Pleated Harem Jumpsuit', '04'],
+  ['017', 'Off-Shoulder Shawl Collar Palazzo Jumpsuit', '05'], ['011', 'Deep V Wrap Drape Jumpsuit', '06'], ['10', 'Deep V Wrap Starburst Peplum Jumpsuit', '07'], ['015', 'Knife-Pleated Jabot Blouse and Trouser', '08'],
+  ['018', 'Open Decolletage Chambray Harem Jumpsuit', '09'], ['06', 'Box-Pleated Sweetheart Jumpsuit', '10'], ['020', 'Radiating Fan Collar Jumpsuit', '11'], ['04', 'Asymmetrical One-Shoulder Drape Jumpsuit', '12'],
+  ['01', 'Architectural Origami Fold Crimson Jumpsuit', '13'], ['07', 'Cross-Over Silk Stole Bodice Jumpsuit', '14'], ['026', 'Tulip Sweetheart Bustier Jumpsuit', '15'], ['016', 'Knife-Pleated Mock Neck Jabot Jumpsuit', '16'],
+  ['014', 'Fan-Pleated High Neck Jumpsuit', '17'], ['021', 'Box-Pleated Sculpted V Trench Jumpsuit', '18'], ['019', '1930s Pleated Cap Sleeve Jumpsuit', '19'], ['013', 'High Cowl Lantern Sleeve Jumpsuit', '20'],
+  ['012', 'Diagonal Pleated Surplice Dress', ''], ['02', 'Asymmetrical Fold Tailored Darted Shoulder (pattern 3002)', ''], ['022', 'Portrait Collar Sculpted Strapless (pattern 3003)', ''], ['025', 'Shimmering Sunburst Pleated Gown', ''],
+  ['03', 'Asymmetrical One-Shoulder Drape Gown', ''], ['09', 'Deep V Wrap Drape Gown', '']
+];
+var SHEETC = {}, SHEETP = {};
+function sheetParts(spec) { var p = String(spec || '').split('|'); return {f:p[0], paper:p[1] || '', acc:p[2] || ''}; }
+function sheetFile(f) { return 'images/' + f + '.jpeg'; }
+function sheetPlain(P) { return !P.paper && !P.acc; }
+function sheetSrc(spec, ex) {
+  var P = sheetParts(spec), key = spec;
+  if (SHEETC[key]) return SHEETC[key];
+  if (ex || !sheetPlain(P)) sheetBuild(P, key);
+  return sheetFile(P.f);
+}
+function hexRGB(h) { h = (h || '').replace('#', ''); return [parseInt(h.slice(0, 2), 16) || 0, parseInt(h.slice(2, 4), 16) || 0, parseInt(h.slice(4, 6), 16) || 0]; }
+function smooth(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+function sheetBuild(P, key) {
+  if (SHEETP[key]) return SHEETP[key];
+  SHEETP[key] = new Promise(function (res) {
+    var im = new Image();
+    im.onload = function () {
+      try {
+        var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; var x = c.getContext('2d'); x.drawImage(im, 0, 0);
+        var d = x.getImageData(0, 0, c.width, c.height), a = d.data, pa = P.paper ? hexRGB(P.paper) : null, ac = P.acc ? hexRGB(P.acc) : null;
+        for (var i = 0; i < a.length; i += 4) {
+          var g = (a[i] + a[i + 1] + a[i + 2]) / 765, r = a[i], gg = a[i + 1], b = a[i + 2];
+          if (pa) { r = g * pa[0]; gg = g * pa[1]; b = g * pa[2]; if (!ac) { r = r; } }
+          if (ac) { var f = smooth(0.45, 0.6, g) * (1 - smooth(0.88, 0.95, g)), sh = Math.min(1, g / 0.8); r = r * (1 - f) + ac[0] * sh * f; gg = gg * (1 - f) + ac[1] * sh * f; b = b * (1 - f) + ac[2] * sh * f; }
+          a[i] = r; a[i + 1] = gg; a[i + 2] = b;
+        }
+        x.putImageData(d, 0, 0); SHEETC[key] = c.toDataURL('image/jpeg', 0.88); res(true);
+      } catch (e) { res(false); }
+      if (typeof renderLb === 'function') renderLb();
+    };
+    im.onerror = function () { res(false); };
+    im.src = sheetFile(P.f);
+  });
+  return SHEETP[key];
+}
+function sheetRefsAll() { var out = []; lbState().pages.forEach(function (pg) { pg.panels.forEach(function (pn) { pn.imgs.forEach(function (r) { if (r.indexOf('sheet:') === 0) out.push(r.slice(6)); }); }); }); return out; }
+function sheetPanels() { return curPage().panels.filter(function (pn) { return pn.imgs.some(function (r) { return r.indexOf('sheet:') === 0; }); }); }
+function sheetSpecNow() { var f = $('#tcSheet').value; if (!f) return ''; return f + '|' + (tcPaperOn ? $('#tcPaper').value : '') + '|' + (tcAccOn ? $('#tcAccent').value : ''); }
+function sheetPanel(lb, spec) {
+  var pn = PN({w:12, h:'s', fit:'natural', layout:'top', bg:'#FFFFFF'}); pn.imgs = ['sheet:' + spec];
+  pn.words = [W(lb, 's', 'Reference technical sheet'), W(lb, 'p', 'A reference to read next to your own pattern. Use the Technical tab to change the paper color and tint the gray fills.', {size:'s'})];
+  return pn;
+}
+var tcPaperOn = false, tcAccOn = false;
+(function () {
+  var sel = $('#tcSheet'); var o0 = el('option', '', 'No reference sheet'); o0.value = ''; sel.appendChild(o0);
+  SHEETS.forEach(function (x) { var o = el('option', '', (x[2] ? x[2] + ' ' : '') + x[1]); o.value = x[0]; sel.appendChild(o); });
+  function recolor() {
+    var pns = sheetPanels(); if (!pns.length) return;
+    pns.forEach(function (pn) { pn.imgs = pn.imgs.map(function (r) { if (r.indexOf('sheet:') !== 0) return r; var P = sheetParts(r.slice(6)); return 'sheet:' + P.f + '|' + (tcPaperOn ? $('#tcPaper').value : '') + '|' + (tcAccOn ? $('#tcAccent').value : ''); }); });
+    commit(); renderLb();
+  }
+  $('#tcPaper').addEventListener('input', function () { tcPaperOn = true; recolor(); });
+  $('#tcAccent').addEventListener('input', function () { tcAccOn = true; recolor(); });
+  $('#tcColorReset').addEventListener('click', function () { tcPaperOn = tcAccOn = false; $('#tcPaper').value = '#ffffff'; $('#tcAccent').value = '#9b2335'; recolor(); say('Sheet colors reset.'); });
+})();
+
 /* ================= Technical pages built from your selections ================= */
 /* Marks used on the page. Conventions vary between pattern companies, so the key on the page defines what each mark means here. */
 var TSYM_ORDER = ['callout', 'cut', 'stitch', 'seam', 'grain', 'fold', 'notch', 'dot', 'centerline', 'lengthen', 'dart', 'pleat', 'gather', 'button', 'foldline', 'interface'];
@@ -2292,7 +2367,7 @@ function makeTechFromSel() {
   notes.words = [W(lb, 's', 'Notes'), W(lb, 'p', 'Pattern and assembly details come from the pieces and details you chose. They are references to check against your own pattern, not graded patterns. Test the fit in spare cloth.', {size:'s'})];
   var foot = PN({w:12, h:'s', bg:'#1C1C20', layout:'words'});
   foot.words = [W(lb, 'a', 'Back to the top', {go:'panel:' + hero.id, align:'center'})];
-  pg.panels = [hero].concat(techAutoPanels(lb, src, off, name, fab), [notes, foot]);
+  var shS2 = sheetSpecNow(); pg.panels = [hero].concat(shS2 ? [sheetPanel(lb, shS2)] : [], techAutoPanels(lb, src, off, name, fab), [notes, foot]);
   pg.tech = {fab:fab, src:src, off:off, sig:techSig(src, off)};
   lb.pages.push(pg);
   var cp = cover.panels.filter(function (p) { return p.role === 'contents'; })[0] || cover.panels[cover.panels.length - 1];
@@ -2518,8 +2593,10 @@ $('#lbInspector').addEventListener('change', function (e) {
   }
   if (t.id === 'lbText' || t.id === 'lbUrl' || t.id === 'lbPageName' || t.dataset.lbColor) { commit(); renderLb(); }
 });
-function lbExport() {
+async function lbExport() {
   var lb = lbState(), first = lb.pages[0].id;
+  var need = sheetRefsAll().filter(function (v, i, a) { return a.indexOf(v) === i; });
+  if (need.length) { say('Packing the reference sheets into the file.'); var ok = await Promise.all(need.map(function (sp) { return sheetBuild(sheetParts(sp), sp); })); if (ok.some(function (v) { return !v; })) say('A reference sheet could not be packed. Open the lookbook from the site so the images folder can be read.'); }
   var body = lb.pages.map(function (pg) { return '<div class="page" id="' + pg.id + '">' + pageHTML(pg, true) + '</div>'; }).join('\n');
   var html = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + esc(lb.pages[0].name) + '</title>\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?' + FONT_Q + '&display=swap">\n<style>\nhtml,body{margin:0}body{background:#fff}.page{min-height:100vh}.page[hidden]{display:none}a.lw-b:hover{opacity:.85}\n' + LB_CSS + '\n</style>\n</head>\n<body>\n' + body + '\n<script>\n(function(){var first="' + first + '";function show(){var h=decodeURIComponent(location.hash.slice(1))||first,t=document.getElementById(h)||document.getElementById(first),pg=t.classList.contains("page")?t:t.closest(".page");document.querySelectorAll(".page").forEach(function(s){s.hidden=s!==pg});if(t!==pg)t.scrollIntoView();else window.scrollTo(0,0)}window.addEventListener("hashchange",show);show()})();\n<\/script>\n</body>\n</html>\n';
   offer(slug(lb.pages[0].name) + '-lookbook.html', html, 'text/html');
