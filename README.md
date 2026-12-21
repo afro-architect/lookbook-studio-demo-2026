@@ -110,3 +110,7 @@ How it is meant to be used: it is optional, it starts off, and nothing is requir
 What it does: under the size menus, Body features lets you add soft upper arms, a lower belly fold, a rounded mid-belly, fullness at the waist sides, over the pubic bone, at the outer hips and thighs and under the chin, lower-set breasts, inner thighs that touch and fuller legs. Each has None, Light, Medium and Full. With soft upper arms on and a sleeve placed, the page says how much of that area the sleeve covers and whether the hem lands across the widest part. Sleeves now hang along the arm.
 
 Limits: the figure is a front view, so a soft or lower-set bum, back rolls and bra-line fullness, and skin texture such as cellulite, stretch marks and crepey skin are not drawn yet. Shapes are estimates. Sleeves are drawn flat and do not drape over the arm.
+
+## Middle of the garment
+
+Tops and bottoms have a Middle of the garment card in the style panel. Middle width pinches or widens one band, Middle height moves that band up or down the garment, and Middle spread sets how far the change reaches. This is for a waistband that sticks out when the rest of the fit is right, and it will help with pants. Reset size and place puts it back. The garment is cut into 128 thin bands, so a strong pinch can show faint steps along the edge. It changes width only, not the fabric folds or drape.

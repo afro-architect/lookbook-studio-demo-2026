@@ -880,14 +880,21 @@ function pieceInner(p, fill, mid) {
   if (mk && mk !== 'pending') out += '<mask id="' + mid + '" maskUnits="userSpaceOnUse" x="0" y="0" width="' + p.w + '" height="' + p.h + '"><image href="' + mk + '" width="' + p.w + '" height="' + p.h + '" preserveAspectRatio="none"/></mask><rect width="' + p.w + '" height="' + p.h + '" fill="' + fill + '" mask="url(#' + mid + ')"/>';
   return out + '<image href="' + p.src + '" width="' + p.w + '" height="' + p.h + '" preserveAspectRatio="none" style="mix-blend-mode:multiply"/>';
 }
-var BANDS = 64;
+var BANDS = 128;
+/* Pinch or expand the middle of a top or bottom on its own: wm is the width at the middle, wy where it sits (0 top to 1 hem), wr how far it spreads. */
+function midDef(key) { return key === 'bottom' ? {y:0.06, r:0.12} : {y:0.4, r:0.25}; }
+function midF(it, key, v) {
+  var wm = it.wm == null ? 1 : it.wm; if (wm === 1) return 1;
+  var d = midDef(key), y = it.wy == null ? d.y : it.wy, r = it.wr == null ? d.r : it.wr, z = (v - y) / Math.max(0.03, r);
+  return 1 + (wm - 1) * Math.exp(-z * z * 1.2);
+}
 function pieceBody(key, it, p, fill, ks, board) {
   if (key !== 'top' && key !== 'bottom') return transforms(key, it, p, board).map(function (t, i) { return '<g transform="' + t + '" data-i="' + i + '">' + pieceInner(p, fill, 'm-' + ks + '-' + i) + '</g>'; }).join('');
   var bd = bodyOf(board || state.board), sl = SLOT[key], s = (p.fitW || sl.w) / p.w * it.s, sx0 = s * (it.sw || 1), sy = s * (it.sh || 1), y0 = sl.y + it.dy;
   var id = 'pc-' + ks, out = '<defs><g id="' + id + '">' + pieceInner(p, fill, 'm-' + ks + '-0') + '</g>';
   var step = p.h / BANDS, uses = '';
   for (var k = 0; k < BANDS; k++) {
-    var a = k * step, h = step + (k < BANDS - 1 ? 2 / sy : 0), ym = y0 + (a + step / 2) * sy, f = 1 + (bodyScaleAt(bd, ym) - 1) * 0.85, sx = sx0 * f, x = sl.cx - p.w * sx / 2 + it.dx, cid = 'cp-' + ks + '-' + k;
+    var a = k * step, h = step + (k < BANDS - 1 ? 2 / sy : 0), ym = y0 + (a + step / 2) * sy, f = 1 + (bodyScaleAt(bd, ym) - 1) * 0.85, sx = sx0 * f * midF(it, key, (a + step / 2) / p.h), x = sl.cx - p.w * sx / 2 + it.dx, cid = 'cp-' + ks + '-' + k;
     out += '<clipPath id="' + cid + '"><rect x="-4" y="' + r2(a) + '" width="' + (p.w + 8) + '" height="' + r2(h) + '"/></clipPath>';
     uses += '<use href="#' + id + '" transform="translate(' + r2(x) + ' ' + r2(y0) + ') scale(' + r4(sx) + ' ' + r4(sy) + ')" clip-path="url(#' + cid + ')"/>';
   }
@@ -1439,6 +1446,14 @@ function renderInspector() {
     zc.appendChild(rangeRow('Size', 'size', 0.3, 2, 0.01, it.s, function (v) { return Math.round(v * 100) + '%'; }));
     zc.appendChild(rangeRow('Width', 'sw', 0.5, 1.8, 0.01, it.sw || 1, function (v) { return Math.round(v * 100) + '%'; }));
     zc.appendChild(rangeRow('Height', 'sh', 0.5, 1.8, 0.01, it.sh || 1, function (v) { return Math.round(v * 100) + '%'; }));
+    if (/^(top|bottom)$/.test(selected)) {
+      var md = midDef(selected), mc = el('div', 'card'); mc.appendChild(el('h3', '', 'Middle of the garment'));
+      mc.appendChild(el('p', '', 'Pinch or widen one band, such as a waistband that sticks out, without changing the rest.'));
+      mc.appendChild(rangeRow('Middle width', 'wm', 0.6, 1.4, 0.01, it.wm == null ? 1 : it.wm, function (v) { return Math.round(v * 100) + '%'; }));
+      mc.appendChild(rangeRow('Middle height', 'wy', 0, 1, 0.01, it.wy == null ? md.y : it.wy, function (v) { return Math.round(v * 100) + '% down'; }));
+      mc.appendChild(rangeRow('Middle spread', 'wr', 0.05, 0.6, 0.01, it.wr == null ? md.r : it.wr, function (v) { return Math.round(v * 100) + '%'; }));
+      I.appendChild(mc);
+    }
     var rr = el('div', 'row'); var rs = el('button', 'btn quiet small', 'Reset size and place'); rs.dataset.act = 'reset'; rr.appendChild(rs);
     if (p.cat === 'detail') { var dup = el('button', 'btn quiet small', 'Add another'); dup.dataset.act = 'dup'; rr.appendChild(dup); }
     zc.appendChild(rr);
@@ -1475,7 +1490,7 @@ $('#inspector').addEventListener('click', function (e) {
   if (d.pat && it) { it.st.pat = d.pat; if (d.pat !== 'solid' && it.st.c2.toUpperCase() === it.st.fill.toUpperCase()) it.st.c2 = it.st.fill === '#1C1C20' ? '#FFFFFF' : '#1C1C20'; done(d.pat === 'solid' ? 'Print removed.' : 'Print changed.'); return; }
   if (d.print && it) { it.st.pat = 'print'; it.st.img = d.print; done('Your print is on.'); return; }
   if (d.act === 'remove') { removeSel(); return; }
-  if (d.act === 'reset' && it) { it.s = 1; it.sw = 1; it.sh = 1; if (selected.indexOf('d:') === 0) { var p = pieceById(it.id), pos = (p && p.pos) || {x:300, y:300}; it.x = pos.x; it.y = pos.y; } else { it.dx = 0; it.dy = 0; } done('Size and place reset.'); return; }
+  if (d.act === 'reset' && it) { it.s = 1; it.sw = 1; it.sh = 1; delete it.wm; delete it.wy; delete it.wr; if (selected.indexOf('d:') === 0) { var p = pieceById(it.id), pos = (p && p.pos) || {x:300, y:300}; it.x = pos.x; it.y = pos.y; } else { it.dx = 0; it.dy = 0; } done('Size and place reset.'); return; }
   if (d.act === 'dup' && it) { var uid = state.uid++, cp = JSON.parse(JSON.stringify(it)); cp.uid = uid; cp.x += 24; cp.y += 12; state.placed.details.push(cp); selected = 'd:' + uid; done('Added another. Drag it into place.'); return; }
   if (d.act === 'uploadPrint') { $('#printFile').click(); return; }
   if (d.act === 'uploadBg') { $('#bgFile').click(); return; }
@@ -1492,6 +1507,7 @@ $('#inspector').addEventListener('input', function (e) {
     else if (t.dataset.range === 'size' && it) it.s = v;
     else if (t.dataset.range === 'sw' && it) it.sw = v;
     else if (t.dataset.range === 'sh' && it) it.sh = v;
+    else if ((t.dataset.range === 'wm' || t.dataset.range === 'wy' || t.dataset.range === 'wr') && it) it[t.dataset.range] = v;
     else if (t.dataset.range === 'fade') state.board.bgFade = v;
     renderBoard(); return;
   }
