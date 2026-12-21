@@ -126,3 +126,26 @@ In the Fit card: Fit to figure refits now, Save fit for this size and shape or f
 Head size: the head now grows and shrinks with the figure, using the same body mass as the arms and legs, so a larger size no longer has a head that looks too small for its shoulders. The change is modest on purpose, because real heads grow less than torsos.
 
 Skin tone: the figure can be a plain mannequin or one of four skin tones, Light, Medium, Brown and Deep dark, in the Skin tone menu above Shape. The tone is saved with each look. These are four starting points, not a full range, and the lighting is drawn from shapes, so very dark tones show less shading than a photo would. A custom color picker could be added.
+
+## Skin tone and the foundation match
+
+The figure has five ready skin tones. "My match" opens a panel with three ways to set a tone: pick a Fenty Beauty Pro Filt'r Soft Matte shade (100 to 498), set a depth from 1 to 10 and an undertone (cool, neutral, warm or olive), or pick any color.
+
+Why: a figure that can only be one tone makes the sample sheet less useful for the people it is for. Foundation shades are a vocabulary many people already use to describe their own skin, so they can match the figure to a client or to themselves without guessing at numbers.
+
+What it is and is not:
+- Fenty does not publish color values, so the colors are my approximations of the shade words and a depth scale. They are not brand swatches. Screens differ, so judge by eye, or use "Any color".
+- Depth steps use the Monk Skin Tone Scale colors. Each shade's depth step and undertone group come from the [Glam Bestie Fenty shade table](https://glambestie.com/foundation-shades/fenty-pro-filtr), which is that site's reading and not Fenty's. The shade words are Fenty's, for example on its [shade 185 page](https://fentybeauty.com/products/pro-filtr-soft-matte-longwear-foundation-185).
+- Fenty is moving from Soft Matte to Pro Filt'r Fluid Flex, whose codes look like 386W, so the numbers here may not match newer bottles. Depth and undertone still work.
+- Lighting is drawn on the figure, so the deepest tones show less shading than light ones. I checked all four undertones at depths 1, 3, 5, 7, 9 and 10 in headless Chrome. I did not check on a real phone.
+- Not affiliated with Fenty Beauty.
+
+## Fitting guidance in technical sheets
+
+The fitting appendix in the Garment Linework Library PDF explains how to change patterns and assembly for larger sizes. Technical sheets now add two lists, "Pattern changes for your size" and "Assembly checks for your size", when the size is 14 or more, or when full bust, belly, thigh or outer hip features are set. Tops, bottoms, low belly and inner thigh each get the steps that apply to them.
+
+Limits: these are the general fitting steps from the appendix, not a graded pattern for your size. The appendix has nothing specific for upper arms or sleeve width beyond checking the sleeve top when the armhole changes, so none was added. Tested in headless Chrome at size 6 (no lists) and size 16 (lists shown).
+
+## Naming saved looks
+
+Each saved look has a Rename button under its card. Type the new name and press Enter, or tap away to keep it. Press Escape to cancel. Renaming the current look with the name box above the figure also renames the saved one. Lookbook pages and technical sheets that use the look show the new name.

@@ -141,6 +141,7 @@ h1.app-title{margin:0;font-size:26px;line-height:1.15;letter-spacing:-.01em}
 .looks-head h2{margin:0;font-size:17px}
 .looks{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px}
 .look-card{position:relative;flex:0 0 auto;width:104px;border:2px solid var(--line);border-radius:10px;background:var(--paper);padding:5px;cursor:pointer;text-align:left}
+.look-rename{width:100%;box-sizing:border-box;font-size:14px;font-weight:700;border:2px solid var(--blue);border-radius:8px;padding:3px 5px;margin-top:4px}
 .look-card:hover{border-color:var(--ink)}
 .look-card svg{display:block;width:100%;height:auto;border-radius:4px;background:#fff}
 .look-card .nm{display:block;font-size:12.5px;font-weight:700;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -449,7 +450,15 @@ textarea:focus{border-color:var(--blue);outline:none}
       <input class="look-name" id="lookName" maxlength="60" aria-label="Name of this look" spellcheck="false">
       <label class="toggle"><input type="checkbox" id="figChk"> Figure</label>
       <label class="toggle">Size <select id="sizeSel" aria-label="Size"><option value="4">Size 4</option><option value="6">Size 6</option><option value="8">Size 8</option><option value="10">Size 10</option><option value="12">Size 12</option><option value="14">Size 14</option><option value="16">Size 16</option><option value="18">Size 18</option><option value="20">Size 20</option><option value="22">Size 22</option><option value="24">Size 24</option><option value="26">Size 26</option></select></label>
-      <label class="toggle">Skin tone <select id="skinSel" aria-label="Figure skin tone"><option value="mannequin">Mannequin</option><option value="light">Light</option><option value="medium">Medium</option><option value="brown">Brown</option><option value="deep">Deep dark</option></select></label>
+      <label class="toggle">Skin tone <select id="skinSel" aria-label="Figure skin tone"><option value="mannequin">Mannequin</option><option value="light">Light</option><option value="medium">Medium</option><option value="brown">Brown</option><option value="deep">Deep dark</option><option value="custom">My match</option></select></label>
+      <details id="skinBox" style="flex-basis:100%"><summary>Match a skin tone (shade, undertone or any color)</summary>
+        <p class="note">Pick a foundation shade, or set the depth and undertone yourself, or choose any color. The colors are my approximations of the words, not brand swatches, and screens differ, so judge by eye.</p>
+        <label class="toggle">Pro Filt'r shade <select id="skinShade" aria-label="Fenty Pro Filt'r Soft Matte shade"></select></label>
+        <div class="row" id="skinDepth" role="group" aria-label="Depth, 1 lightest to 10 deepest"></div>
+        <div class="row" id="skinUnder" role="group" aria-label="Undertone"></div>
+        <label class="toggle">Any color <input type="color" id="skinAny" aria-label="Pick any skin color" value="#a07e56"></label>
+        <p class="note" id="skinRead"></p>
+      </details>
       <label class="toggle">Shape <select id="shapeSel" aria-label="Body shape"><option value="straight">Straight</option><option value="hour">Hourglass</option><option value="pear">Pear</option><option value="apple">Apple</option><option value="invtri">Inverted triangle</option></select></label>
       <label class="toggle">Bust band <select id="bandSel" aria-label="Bra band size"><option value="0">From size</option><option value="30">30</option><option value="32">32</option><option value="34">34</option><option value="36">36</option><option value="38">38</option><option value="40">40</option><option value="42">42</option><option value="44">44</option><option value="46">46</option><option value="48">48</option><option value="50">50</option><option value="52">52</option><option value="54">54</option></select></label>
       <label class="toggle">Cup <select id="cupSel" aria-label="Cup size"><option value="1">AA</option><option value="2">A</option><option value="3">B</option><option value="4">C</option><option value="5">D</option><option value="6">DD</option><option value="7">E</option><option value="8">F</option><option value="9">G</option><option value="10">H</option></select></label>
@@ -707,11 +716,32 @@ var SKINS = {
   brown:{n:'Brown', lo:[52, 28, 18], hi:[160, 104, 68], seam:'#6B3F2A', sp:0.9},
   deep:{n:'Deep dark', lo:[18, 10, 7], hi:[128, 84, 62], seam:'#7C5642', sp:1}
 };
-function skinOf(board) { return SKINS[board && board.skin] || SKINS.mannequin; }
-function skinSig(board) { return board && SKINS[board.skin] && board.skin !== 'mannequin' ? 'k' + board.skin : ''; }
+/* Custom skin tone: a depth from 1 to 10 (the Monk Skin Tone Scale steps), an undertone, or any color. Colors are my approximations, not brand swatches. */
+var MONK = ['#f6ede4', '#f3e7db', '#f7ead0', '#eadaba', '#d7bd96', '#a07e56', '#825c43', '#604134', '#3a312a', '#292420'];
+var UNDER = {cool:'Cool', neutral:'Neutral', warm:'Warm', olive:'Olive'};
+/* Pro Filt'r Soft Matte shades as Fenty words them: code|depth step|undertone|words. Depth steps and undertone groups are a reading by Glam Bestie. */
+var FSH = '100|1|neutral|Light with neutral undertones;110|1|cool|Light with cool pink undertones;120|1|neutral|Light with neutral undertones;125|1|neutral|Light with neutral undertones;130|1|olive|Light with warm olive undertones;140|2|warm|Light with warm yellow undertones;150|2|neutral|Light with neutral undertones;160|2|warm|Light with warm peach undertones;170|2|cool|Light with cool pink undertones;175|2|neutral|Light with neutral undertones;185|3|neutral|Light medium with neutral undertones;190|3|warm|Light medium with warm yellow undertones;200|3|cool|Light medium with cool pink undertones;210|3|neutral|Light medium with neutral undertones;220|3|warm|Light medium with warm peach undertones;225|4|olive|Light medium with neutral olive undertones;230|4|neutral|Light medium with neutral undertones;235|4|warm|Light medium with warm golden undertones;240|4|warm|Light medium with warm golden undertones;250|4|warm|Light medium with warm peach undertones;260|5|neutral|Medium with neutral undertones;265|5|olive|Medium with olive undertones;280|5|warm|Medium with warm neutral undertones;290|5|olive|Medium with warm olive undertones;295|5|warm|Medium with warm neutral undertones;300|6|warm|Medium with warm golden undertones;310|6|warm|Medium with warm golden undertones;315|6|neutral|Medium with neutral undertones;330|6|warm|Medium with warm golden undertones;335|6|warm|Medium with warm neutral undertones;345|7|olive|Medium deep with warm olive undertones;350|7|warm|Medium deep with warm neutral undertones;360|7|neutral|Medium deep with neutral undertones;370|7|warm|Medium deep with warm golden undertones;385|7|neutral|Medium deep with neutral undertones;390|8|warm|Medium deep with warm yellow undertones;400|8|warm|Medium deep with warm golden undertones;410|8|warm|Medium deep with warm golden undertones;420|8|warm|Medium deep with warm golden undertones;425|8|olive|Medium deep with olive undertones;430|9|warm|Deep with warm golden undertones;440|9|warm|Deep with warm bronze undertones;445|9|olive|Deep with warm olive undertones;450|9|neutral|Deep with neutral undertones;470|9|warm|Deep with warm golden undertones;480|10|warm|Deep with warm golden undertones;485|10|neutral|Deep with neutral undertones;490|10|neutral|Deep with neutral undertones;495|10|warm|Deep with warm bronze undertones;498|10|neutral|Deep with neutral undertones'.split(';').map(function (x) { var a = x.split('|'); return {code:a[0], d:+a[1], u:a[2], w:a[3]}; });
+function hex2rgb(h) { h = String(h || '#888888').replace('#', ''); return [parseInt(h.substr(0, 2), 16) || 0, parseInt(h.substr(2, 2), 16) || 0, parseInt(h.substr(4, 2), 16) || 0]; }
+function rgb2hex(c) { return '#' + c.map(function (v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); }).join(''); }
+function rgb2hsl(c) { var r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, h = 0, s2 = 0, d = mx - mn; if (d) { s2 = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; } return [h, s2, l]; }
+function hsl2rgb(h, s2, l) { h = ((h % 360) + 360) % 360; var c = (1 - Math.abs(2 * l - 1)) * s2, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2, r = 0, g = 0, b = 0; if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; } else if (h < 180) { g = c; b = x; } else if (h < 240) { g = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; } return [(r + m) * 255, (g + m) * 255, (b + m) * 255]; }
+/* The tone this setting stands for, as a hex color. */
+function customHex(c) {
+  if (c && c.hex) return c.hex;
+  var d = Math.max(1, Math.min(10, (c && c.d) || 5)), h = rgb2hsl(hex2rgb(MONK[d - 1])), u = (c && c.u) || 'neutral', k = 0.6 + 0.4 * (d / 10);
+  if (u === 'cool') { h[0] -= 6; h[1] = Math.min(1, h[1] + 0.02); } else if (u === 'warm') { h[0] += 3; h[1] = Math.min(1, h[1] + 0.07 * k); } else if (u === 'olive') { h[0] += 11; h[1] = Math.max(0, h[1] - 0.05); }
+  return rgb2hex(hsl2rgb(h[0], h[1], h[2]));
+}
+function customSkin(c) {
+  var base = hex2rgb(customHex(c)), Y = 0.299 * base[0] + 0.587 * base[1] + 0.114 * base[2], dk = Math.pow(1 - Y / 255, 2.5), gain = 1 + 1.05 * dk;
+  var wm = [1 + 0.1 * dk, 1, 1 - 0.08 * dk], hi = base.map(function (v, i) { return Math.min(255, v * gain * wm[i] + 6); }), lo = [base[0] * 0.38, base[1] * 0.27, base[2] * 0.25];
+  return {n:'Custom', lo:lo, hi:hi, seam:rgb2hex([base[0] * 0.62 + 20 * dk * 4, base[1] * 0.45 + 18 * dk * 4, base[2] * 0.4 + 16 * dk * 4]), sp:0.8 + 0.4 * dk};
+}
+function skinOf(board) { if (board && board.skin === 'custom' && board.skinC) return customSkin(board.skinC); return SKINS[board && board.skin] || SKINS.mannequin; }
+function skinSig(board) { if (!board) return ''; if (board.skin === 'custom' && board.skinC) return 'kc' + customHex(board.skinC).slice(1); return SKINS[board.skin] && board.skin !== 'mannequin' ? 'k' + board.skin : ''; }
 function featSig(board) { var f = board && board.feat; if (!f) return ''; var o = ''; FEATS.forEach(function (x) { if (f[x[0]]) o += x[0].charAt(0) + x[0].length + f[x[0]]; }); return o ? 'f' + o : ''; }
 function armG(b) { var mass = b.bu * 0.4 + b.wa * 0.3 + b.hi * 0.3; return 1 + (mass - 1) * 1.1 + (b.sh - 1) * 0.3; }
-function bodyKeyOf(board) { var p = bodyParams(board); return p.legacy ? (board && board.body || 's8') + 'b' + bustKey(board) : 'z' + p.size + p.shape + p.band + 'c' + p.cup + (board.cm ? 'm' + (board.cm.bu || 0) + '_' + (board.cm.wa || 0) + '_' + (board.cm.hi || 0) : '') + (state.chart ? 'k' + state.chart.length + Math.round(state.chart[0][1] + state.chart[state.chart.length - 1][3]) : '') + featSig(board) + skinSig(board); }
+function bodyKeyOf(board) { var p = bodyParams(board); return p.legacy ? (board && board.body || 's8') + 'b' + bustKey(board) + skinSig(board) : 'z' + p.size + p.shape + p.band + 'c' + p.cup + (board.cm ? 'm' + (board.cm.bu || 0) + '_' + (board.cm.wa || 0) + '_' + (board.cm.hi || 0) : '') + (state.chart ? 'k' + state.chart.length + Math.round(state.chart[0][1] + state.chart[state.chart.length - 1][3]) : '') + featSig(board) + skinSig(board); }
 function bodyW(b, key) { return key === 'top' ? b.bu * 0.7 + b.wa * 0.3 : key === 'bottom' ? b.hi * 0.7 + b.wa * 0.3 : 1; }
 function bodyScaleAt(b, y) {
   var K = [[150, 1], [165, b.sh], [230, b.bu], [340, b.wa], [440, b.hi], [560, b.hi], [772, 1 + (b.hi - 1) * 0.5]];
@@ -1735,6 +1765,7 @@ function renderLooks() {
     b.innerHTML = '<svg viewBox="0 0 600 800" aria-hidden="true">' + boardMarkup(lk.placed, lk.board, 'l' + i + '-') + '</svg>';
     b.appendChild(el('span', 'nm', lk.name)); w.appendChild(b);
     var x = el('button', 'img-del', '\u2715'); x.dataset.delLook = i; x.setAttribute('aria-label', 'Delete ' + lk.name); w.appendChild(x);
+    var rn = el('button', 'btn quiet small mk-page', 'Rename'); rn.dataset.renLook = i; rn.title = 'Rename ' + lk.name; w.appendChild(rn);
     var mp = el('button', 'btn quiet small mk-page', 'Make a page'); mp.dataset.mkPage = i; mp.title = 'Make a lookbook page for ' + lk.name; w.appendChild(mp);
     L.appendChild(w);
   });
@@ -1756,12 +1787,22 @@ $('#saveNewLook').addEventListener('click', function () { state.lookId = null; $
 $('#looks').addEventListener('click', function (e) {
   var x = e.target.closest('[data-del-look]');
   if (x) { var i = +x.dataset.delLook, nm = state.looks[i].name; state.looks.splice(i, 1); if (state.lookId && !state.looks.some(function (l) { return l.id === state.lookId; })) state.lookId = null; commit(); renderLooks(); if (mode === 'lookbook' || mode === 'technical') renderLb(); say(nm + ' deleted. Undo brings it back.'); return; }
+  var rn = e.target.closest('[data-ren-look]');
+  if (rn) {
+    var ri = +rn.dataset.renLook, rl = state.looks[ri], tile = rn.parentNode, card = tile.querySelector('.look-card .nm');
+    var inp = document.createElement('input'); inp.className = 'look-rename'; inp.maxLength = 60; inp.value = rl.name; inp.setAttribute('aria-label', 'New name for ' + rl.name); inp.spellcheck = false;
+    card.replaceWith(inp); inp.focus(); inp.select(); var done = false;
+    function fin(ok) { if (done) return; done = true; var v = inp.value.trim(); if (ok && v && v !== rl.name) { rl.name = v; if (state.lookId === rl.id) { state.name = v; $('#lookName').value = v; } commit(); if (mode === 'lookbook' || mode === 'technical') renderLb(); say('Renamed to ' + v + '.'); } renderLooks(); }
+    inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') fin(true); else if (ev.key === 'Escape') fin(false); });
+    inp.addEventListener('blur', function () { fin(true); });
+    return;
+  }
   var mk = e.target.closest('[data-mk-page]');
   if (mk) { var lk0 = state.looks[+mk.dataset.mkPage]; makeLookPage(lk0); setMode('lookbook', true); say(lk0.name + ' page made. The cover has a button to it, and it links back.'); return; }
   var b = e.target.closest('[data-look]'); if (!b) return;
   var lk = state.looks[+b.dataset.look];
   state.placed = JSON.parse(JSON.stringify(lk.placed)); state.board = JSON.parse(JSON.stringify(lk.board)); state.name = lk.name; state.lookId = lk.id; selected = null;
-  commit(); renderAll(); say(lk.name + ' is on the figure. Ctrl+Z goes back.');
+  commit(); renderAll(); say(lk.name + ' is on the figure. Tap Undo to go back.');
 });
 
 /* ================= Reflect ================= */
@@ -1984,8 +2025,30 @@ document.addEventListener('keydown', function (e) {
   else if ((e.key === 'Delete' || e.key === 'Backspace') && (mode === 'lookbook' || mode === 'technical') && lbSel && lbSel.t === 'word' && !typing && tag !== 'input' && tag !== 'select') { e.preventDefault(); detachWord(lbSel.id); lbSel = null; commit(); renderLb(); say('Taken off the page. It waits in Words.'); }
 });
 $('#lookName').addEventListener('input', function (e) { state.name = e.target.value; save(); });
-$('#lookName').addEventListener('change', function () { commit(); });
-$('#skinSel').addEventListener('change', function (e) { state.board.skin = e.target.value; commit(); renderBoard(); say(SKINS[e.target.value].n + ' figure.'); });
+$('#lookName').addEventListener('change', function () { var v = state.name && state.name.trim(); if (v && state.lookId) { var cl = state.looks.filter(function (l) { return l.id === state.lookId; })[0]; if (cl && cl.name !== v) { cl.name = v; renderLooks(); if (mode === 'lookbook' || mode === 'technical') renderLb(); } } commit(); });
+function skinC() { return state.board.skinC || (state.board.skinC = {d:5, u:'neutral'}); }
+function setCustomSkin(c, msg) { state.board.skin = 'custom'; state.board.skinC = c; commit(); renderBoard(); syncSkin(); say(msg); }
+function syncSkin() {
+  var sel = $('#skinShade'); if (!sel.options.length) {
+    var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Choose a shade'; sel.appendChild(o0);
+    FSH.forEach(function (x) { var o = document.createElement('option'); o.value = x.code; o.textContent = x.code + ' ' + x.w; sel.appendChild(o); });
+    var dr = $('#skinDepth'); for (var d = 1; d <= 10; d++) { var b = document.createElement('button'); b.type = 'button'; b.className = 'sw'; b.dataset.depth = d; b.style.background = MONK[d - 1]; b.setAttribute('aria-label', 'Depth ' + d + ' of 10'); b.title = 'Depth ' + d; dr.appendChild(b); }
+    var ur = $('#skinUnder'); Object.keys(UNDER).forEach(function (k) { var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'btn quiet small'; b2.dataset.under = k; b2.textContent = UNDER[k]; ur.appendChild(b2); });
+  }
+  var on = state.board.skin === 'custom' && state.board.skinC, c = on ? state.board.skinC : null;
+  $('#skinSel').value = SKINS[state.board.skin] || on ? state.board.skin : 'mannequin';
+  sel.value = c && c.shade ? c.shade : '';
+  document.querySelectorAll('#skinDepth [data-depth]').forEach(function (b) { b.setAttribute('aria-pressed', !!(c && !c.hex && c.d === +b.dataset.depth)); });
+  document.querySelectorAll('#skinUnder [data-under]').forEach(function (b) { b.setAttribute('aria-pressed', !!(c && !c.hex && (c.u || 'neutral') === b.dataset.under)); });
+  if (c) { $('#skinAny').value = customHex(c); $('#skinRead').textContent = c.hex ? 'Your own color ' + c.hex.toUpperCase() + '.' : (c.shade ? 'Shade ' + c.shade + '. ' : '') + 'Depth ' + c.d + ' of 10, ' + (c.u || 'neutral').toLowerCase() + ' undertone.'; }
+  else $('#skinRead').textContent = '';
+}
+$('#skinShade').addEventListener('change', function (e) { var x = FSH.filter(function (s2) { return s2.code === e.target.value; })[0]; if (x) setCustomSkin({d:x.d, u:x.u, shade:x.code}, 'Shade ' + x.code + '. ' + x.w + '.'); });
+$('#skinDepth').addEventListener('click', function (e) { var b = e.target.closest('[data-depth]'); if (!b) return; var c = state.board.skinC && !state.board.skinC.hex ? state.board.skinC : {u:'neutral'}; setCustomSkin({d:+b.dataset.depth, u:c.u || 'neutral'}, 'Depth ' + b.dataset.depth + ' of 10.'); });
+$('#skinUnder').addEventListener('click', function (e) { var b = e.target.closest('[data-under]'); if (!b) return; var c = state.board.skinC && !state.board.skinC.hex ? state.board.skinC : {d:5}; setCustomSkin({d:c.d || 5, u:b.dataset.under}, UNDER[b.dataset.under] + ' undertone.'); });
+$('#skinAny').addEventListener('input', function (e) { state.board.skin = 'custom'; state.board.skinC = {hex:e.target.value}; renderBoard(); });
+$('#skinAny').addEventListener('change', function (e) { commit(); syncSkin(); say('Your own color.'); });
+$('#skinSel').addEventListener('change', function (e) { if (e.target.value === 'custom') { state.board.skin = 'custom'; if (!state.board.skinC) state.board.skinC = {d:5, u:'neutral'}; } else state.board.skin = e.target.value; commit(); renderBoard(); syncSkin(); say((e.target.value === 'custom' ? 'My match' : SKINS[e.target.value].n) + ' figure.'); });
 $('#figChk').addEventListener('change', function (e) { state.board.figure = e.target.checked; commit(); renderBoard(); });
 function bodyPick(what) {
   var p = bodyParams(state.board), bd = state.board;
@@ -1997,7 +2060,7 @@ function toIn(v) { v = parseFloat(v); if (!(v > 0)) return 0; return state.units
 function fromIn(v) { return state.units === 'cm' ? Math.round(v * 2.54 * 10) / 10 : Math.round(v * 2) / 2; }
 function readBody() { var M = measuresOf(state.board); $('#bodyRead').textContent = bodyOf(state.board).n + ': bust ' + inFmt(M.bu) + ', waist ' + inFmt(M.wa) + ', hip ' + inFmt(M.hi) + '. ' + (state.board.cm ? 'Includes your own numbers.' : (state.chart ? 'From your chart.' : 'From a US misses chart.')); }
 function syncBodySel() {
-  renderFeats(); $('#skinSel').value = SKINS[state.board.skin] ? state.board.skin : 'mannequin';
+  renderFeats(); syncSkin();
   var p = bodyParams(state.board); $('#sizeSel').value = String(p.size); $('#shapeSel').value = p.shape; $('#bandSel').value = String(p.band); $('#cupSel').value = String(p.cup); $('#cupSel').disabled = !p.band;
   $('#unitSel').value = state.units === 'cm' ? 'cm' : 'in'; var cm = state.board.cm || {};
   [['#cmBu', 'bu'], ['#cmWa', 'wa'], ['#cmHi', 'hi']].forEach(function (x) { $(x[0]).value = cm[x[1]] ? fromIn(cm[x[1]]) : ''; });
@@ -2766,7 +2829,32 @@ function techTerms(src, off) {
   Object.keys(MEDIA).forEach(function (k) { if (MEDIA[k].kind === 'det') add(MEDIA[k].term, 'detail library picture'); });
   return Object.keys(t).filter(function (g) { return (off || []).indexOf(g) < 0; }).sort(function (a, b) { return tNote(a).s - tNote(b).s || a.localeCompare(b); }).map(function (g) { return {term:g, why:t[g], gen:!!tNote(g).gen}; });
 }
-function techSig(src, off) { return JSON.stringify([src.kind === 'look' ? src.id : 'fig', techPieces(src).map(function (p) { return p.id; }), techTerms(src, off).map(function (x) { return x.term; })]); }
+/* Fitting guidance for larger sizes, from the Fitting appendix of the Garment Linework Library (pp. 41-56). Shown when the size or chosen features call for it. */
+function fitGuide(src) {
+  var lk = src.kind === 'look' ? state.looks.filter(function (l) { return l.id === src.id; })[0] : null, bd = (lk && lk.board) || state.board, pl = (lk && lk.placed) || state.placed;
+  if (!bd || !pl) return null;
+  var bp = bodyParams(bd), f = bd.feat || {}, hasTop = !!pl.top, hasBot = !!pl.bottom, tags = [];
+  techPieces(src).forEach(function (p) { (p.tags || []).forEach(function (g) { if (tags.indexOf(g) < 0) tags.push(g); }); });
+  var big = bp.size >= 14, fullBust = (bp.band && bp.cup >= 5) || !!f.breast, belly = !!(f.belly || f.domed), thigh = !!f.inner;
+  if (!big && !fullBust && !belly && !thigh && !f.outer) return null;
+  var P = [], A = [];
+  P.push('Start with a real, tested pattern in your size. Choose it by your measures and its own size chart, not by the letters. For a top, check the neck and shoulders first. For pants or a skirt, start close to your hip size. (Guide p. 41)');
+  P.push('Work out the room you need. Take your body size at the spot, add the room you want, then take away the size of the sewn pattern. What is left is what to add. If both halves need the same room, split it between them. (p. 46)');
+  P.push('Do not use a zoom or scale tool to make the pieces bigger. Make a new size by moving each line by what that spot needs, from a pattern you have already tested. Example: if the hip needs 2 in. (5.1 cm) more, add 1/2 in. (1.3 cm) at each of the four side edges. (p. 55)');
+  if (hasTop && (big || fullBust)) P.push('Full bust: if the neck and shoulders fit but the front pulls, mark the bust point on your test. Draw three lines from it, cut the paper (not the cloth) and spread it. If the front needs 2 1/2 in. (6.4 cm) more, add 1 1/4 in. (3.2 cm) to each half. Keep the neck and shoulders as they are. (pp. 48-49)');
+  if (hasBot && (big || belly || f.outer)) P.push('Hips and seat: if the sides feel tight, let out the side seam over the fullest hip and blend the curve into the waist and the leg or skirt. If the back waist is pulled down, add length over the seat, not only width. Keep the knee and hem if they fit. (p. 52)');
+  if (hasBot && (belly || bp.size >= 16)) P.push('Low belly: check width and length on their own. If the front pulls across, add width at the side or front seams. If the waist dips in front, add length too. For pants, cut and open the front piece. Check how far the front edge moved out. (pp. 50-51)');
+  if (hasBot && (thigh || bp.size >= 18)) P.push('Inner thigh: check one leg at a time. If the top of the leg binds, add 1/4 in. (6 mm) at the top of the front inseam and the same at the back, then curve back to the old seam. If a leg needs 1 1/2 in. (3.8 cm) more, that is the total for one leg. (p. 53)');
+  A.push('Sew a test in spare cloth first, with long stitches. Sit, walk, bend and lift your arms. Mark the tight spots with chalk, open the seam there and pin in scrap cloth to see how much to add. Fix one spot at a time. (p. 47)');
+  A.push('Change the sew line when you fit. Draw the cut line back in when the fit is right. Copy the notches and the grain arrow to the new paper. (p. 44)');
+  A.push('After a change, check the parts that touch. Match one notch, then line up the sew lines a little at a time. Check the band, neck and lining. If the arm hole changed, check that it still fits the sleeve top. (p. 56)');
+  if (hasBot && belly) A.push('If the waist got wider, check the band and each inside piece. If there is a fly flap, trace it off first and put it back after the change. (p. 51)');
+  if (/Pleats|Drape|Origami fold|Gathered|Wrap/.test(tags.join(' '))) A.push('Keep the look you like. Pin the drape, pleats or folds on the new test. An origami fold may need more cloth, but its start point and fold line can stay. (p. 54)');
+  if (/Lining|Structured|Bustier/.test(tags.join(' ')) || hasTop) A.push('A lining should not squeeze you or fix a piece that is too small. Try all the layers together before you cut the good cloth. Fit the inside base and top edge of a strapless piece before adding trims. (p. 54)');
+  A.push('Last check before you cut: you can sit and move, nothing binds, the seams match and the marks line up. Save the first pattern and the new one, and write down what you changed. (p. 56)');
+  return {P:P, A:A, sig:[bp.size, bp.shape, bp.band, bp.cup, Object.keys(f).filter(function (k) { return f[k]; }).sort().join(',')].join('|')};
+}
+function techSig(src, off) { var fg = fitGuide(src); return JSON.stringify([src.kind === 'look' ? src.id : 'fig', techPieces(src).map(function (p) { return p.id; }), techTerms(src, off).map(function (x) { return x.term; })].concat(fg ? [fg.sig] : [])); }
 function wrapTxt(t, n) { var out = [], line = ''; String(t).split(/\s+/).forEach(function (w) { if ((line + ' ' + w).trim().length > n) { out.push(line); line = w; } else line = (line + ' ' + w).trim(); }); if (line) out.push(line); return out; }
 function ttx(x, y, lines, size, weight, anchor, gap) { return lines.map(function (l, i) { return '<text x="' + x + '" y="' + (y + i * (gap || size + 3)) + '" font-size="' + size + '" font-weight="' + (weight || 400) + '" text-anchor="' + (anchor || 'start') + '" fill="#1C1C20">' + esc(l) + '</text>'; }).join(''); }
 function colHead(n, t) { return '<text x="0" y="22" font-size="15" font-weight="700" fill="#1C1C20">' + n + ' | ' + esc(t) + '</text><path d="M0 32 H400" stroke="#1C1C20" stroke-width="1"/>'; }
@@ -2859,6 +2947,14 @@ function techAutoPanels(lb, src, off, name, fab) {
   var nt = PN({w:12, h:'s', layout:'words', bg:'#FFFFFF'}); nt.auto = 'tech';
   nt.words = [W(lb, 's', 'Pattern and assembly notes by callout'), W(lb, 'ul', terms.length ? terms.map(function (x, i) { var n = tNote(x.term); return (i + 1) + '. ' + x.term + '. Pattern: ' + n.p + ' Assembly: ' + n.a + (x.gen ? ' (needs your note)' : ''); }).join('\n') : 'No details selected yet. Pick pieces in the Fitting room or tick details in the Garment planner.'), W(lb, 'p', 'Cut 2 means two cloth pieces of that one shape. It does not mean piece number 2. Cut 1 on fold means set the marked edge on the fold and cut the other edges.', {size:'s'}), W(lb, 'p', 'Pieces: ' + (pcs.length ? pcs.map(function (p) { return p.code + ' ' + p.name; }).join(', ') : 'none yet') + '. Leader-line positions on the flat are approximate. Check them against your own flat.', {size:'s'})];
   out.push(nt);
+  var fg = fitGuide(src);
+  if (fg) {
+    var fl = PN({w:6, h:'l', layout:'words', bg:'#FFFFFF'}); fl.auto = 'tech';
+    fl.words = [W(lb, 's', 'Pattern changes for your size'), W(lb, 'p', 'These are steps to try on your own full-size pattern. They come from the Fitting appendix of the Garment Linework Library, which draws on Cashmerette, Seamwork and Closet Core Patterns. Page numbers point to that appendix.', {size:'s'}), W(lb, 'ul', fg.P.map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n'))];
+    var fa = PN({w:6, h:'l', layout:'words', bg:'#FFFFFF'}); fa.auto = 'tech';
+    fa.words = [W(lb, 's', 'Assembly checks for your size'), W(lb, 'p', 'Test first and change one thing at a time. A fitted test is easier to fix than your good cloth.', {size:'s'}), W(lb, 'ul', fg.A.map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n'))];
+    out.push(fl, fa);
+  }
   var refs = []; terms.forEach(function (x) { Object.keys(MEDIA).forEach(function (k) { if (MEDIA[k].kind === 'det' && MEDIA[k].term === x.term && refs.length < 6) refs.push('det:' + k); }); });
   if (refs.length) { var rf = PN({w:12, h:'l', layout:'top'}); rf.auto = 'tech'; rf.imgs = refs; rf.words = [W(lb, 's', 'Detail references'), W(lb, 'p', 'Pictures from your Detail library for the details above.', {size:'s'})]; out.push(rf); }
   return out;
