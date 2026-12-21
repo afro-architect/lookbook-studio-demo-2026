@@ -103,4 +103,10 @@ In the Fitting room on a phone, tap Colors and sizes (bottom right) to open the 
 
 ## Body features (optional)
 
-Under the size menus, Body features lets you add things people want to check a garment against, such as soft upper arms, a lower belly fold, a rounded mid-belly, fullness at the waist sides or outer hips, lower-set breasts, inner thighs that touch, fuller legs and fullness under the chin. Each has None, Light, Medium and Full. The everyday name comes first and the clinical term is under it. With soft upper arms on and a sleeve placed, the page says how much of that area the sleeve covers. Sleeves now hang along the arm. Back views, skin texture and stretch marks are not drawn yet.
+Why this is here: most fitting tools show one smooth body and leave people to guess how a garment will treat the parts of their own body they think about most. Many people, in every size, wonder whether a short sleeve hides or draws attention to loose upper arms, or how a waistband sits over a soft belly. Those are fair questions about clothes, and a tool for dressing real people should be able to answer them.
+
+How it is meant to be used: it is optional, it starts off, and nothing is required. The everyday name is first, because that is what people actually say, and the clinical term sits under it so people can use the words their doctor or physical therapist uses. The shapes are for comparing garments. They are not a diagnosis, a goal or a judgment, and every body is a good body to dress. Lipedema is a medical diagnosis, so that control only draws the shape.
+
+What it does: under the size menus, Body features lets you add soft upper arms, a lower belly fold, a rounded mid-belly, fullness at the waist sides, over the pubic bone, at the outer hips and thighs and under the chin, lower-set breasts, inner thighs that touch and fuller legs. Each has None, Light, Medium and Full. With soft upper arms on and a sleeve placed, the page says how much of that area the sleeve covers and whether the hem lands across the widest part. Sleeves now hang along the arm.
+
+Limits: the figure is a front view, so a soft or lower-set bum, back rolls and bra-line fullness, and skin texture such as cellulite, stretch marks and crepey skin are not drawn yet. Shapes are estimates. Sleeves are drawn flat and do not drape over the arm.
