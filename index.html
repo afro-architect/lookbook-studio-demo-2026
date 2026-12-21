@@ -3675,6 +3675,10 @@ function fcRender() {
   var h = el('div', 'plan-head'); h.appendChild(el('h2', '', 'Fit check'));
   h.appendChild(el('p', 'help', 'Pick a photo of one person and the tool suggests the neckline, sleeves and legs or skirt. You choose what is right. The photo is read on this device and is never uploaded or saved.'));
   P.appendChild(h);
+  var c0 = el('div', 'card'); c0.id = 'fcIntent'; c0.appendChild(el('h3', '', 'In training: camera analysis is planned'));
+  c0.appendChild(el('p', 'help small', 'The goal is to point your camera at clothes and have Fit check note the details from your Detail library. Today it only suggests from a photo. Training has not started, and it does not learn from your photos or taps.'));
+  c0.appendChild(el('p', 'help small', 'Target to ship camera analysis: April 2027. This is an estimate. It depends on collecting photos with permission across a wide range of skin tones and busy scenes, then training and testing on phones.'));
+  P.appendChild(c0);
   var c1 = el('div', 'card'); c1.appendChild(el('h3', '', '1. Turn on the finder'));
   if (fc.status === 'ready') c1.appendChild(el('p', 'help small', 'Ready.'));
   else if (fc.status === 'loading') { c1.appendChild(el('p', 'help small', 'Downloading and starting the finder. The first time this can take a few minutes on a phone.')); var pr = el('p', 'help small', ''); pr.id = 'fcProg'; c1.appendChild(pr); }

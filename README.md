@@ -43,6 +43,16 @@ Your work saves by itself in your browser, on your device. Clearing browser data
 
 Fit check is the third toggle in the bar. It works on one photo at a time. It is an early tool that suggests, and you decide.
 
+### Intent and target date
+
+Fit check is in training. The goal is camera analysis: point the camera at clothes and have the details noted from the Detail library. Today it only suggests from a photo. Training has not started, and it does not learn from your photos or taps.
+
+Target to ship camera analysis: April 2027. This is an estimate. Before then it needs:
+
+1. Photos collected with permission, across a wide range of skin tones and busy scenes.
+2. Training on those photos, with some held back for testing.
+3. Testing on real phones, including the Galaxy Z Fold.
+
 How it works:
 
 1. Tap "Download and turn on". This is about 140 MB, so nothing downloads until you tap.
