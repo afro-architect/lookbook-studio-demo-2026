@@ -55,15 +55,15 @@ button,input,select,textarea{font:inherit;color:inherit}
 .app{display:grid;grid-template-columns:300px minmax(0,1fr) 290px;gap:22px;padding:22px;max-width:1560px;margin:0 auto;align-items:start}
 @media (max-width:1180px){.app{grid-template-columns:290px minmax(0,1fr)}.inspector{grid-column:2}}
 @media (max-width:860px){.app{grid-template-columns:minmax(0,1fr);padding:14px;gap:16px}.app>*{min-width:0}.inspector{grid-column:auto}}
-@media (min-width:1181px){.app.mode-planner{grid-template-columns:380px minmax(0,1fr)}}
+@media (min-width:1181px){.app.mode-planner,.app.mode-library{grid-template-columns:380px minmax(0,1fr)}.app.mode-technical .stage{min-width:0}}
 
 /* ---------- side ---------- */
 .side{position:sticky;top:22px;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 44px);overflow-y:auto;padding:2px 6px 6px 2px;margin:-2px -6px -6px -2px}
 @media (max-width:860px){.side{position:static;max-height:none;overflow:visible}}
 h1.app-title{margin:0;font-size:26px;line-height:1.15;letter-spacing:-.01em}
 .help{margin:0;font-size:15px;line-height:1.45;color:var(--muted)}
-.modes{display:flex;gap:6px;background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:4px}
-.mode{flex:1;border:0;background:transparent;border-radius:8px;padding:8px 4px;font-weight:700;cursor:pointer;font-size:14.5px;line-height:1.15}
+.modes{display:flex;flex-wrap:wrap;gap:6px;background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:4px}
+.mode{flex:1 1 auto;min-width:92px;border:0;background:transparent;border-radius:8px;padding:8px 4px;font-weight:700;cursor:pointer;font-size:14.5px;line-height:1.15}
 .mode[aria-selected="true"]{background:var(--ink);color:var(--paper)}
 .undo-row{display:flex;gap:8px}
 .undo-row .btn{flex:1}
@@ -289,12 +289,14 @@ textarea:focus{border-color:var(--blue);outline:none}
     <div class="modes" id="modeSwitch" role="tablist" aria-label="What are you doing?">
       <button class="mode" role="tab" data-mode="lookbook" aria-selected="true">Lookbook</button>
       <button class="mode" role="tab" data-mode="planner" aria-selected="false">Garment planner</button>
+      <button class="mode" role="tab" data-mode="library" aria-selected="false">Detail library</button>
+      <button class="mode" role="tab" data-mode="technical" aria-selected="false">Technical</button>
       <button class="mode" role="tab" data-mode="fitting" aria-selected="false">Fitting room</button>
     </div>
     <div class="undo-row"><button class="btn quiet" id="undoBtn" title="Undo (Ctrl+Z)" disabled>&#x21B6; Undo</button><button class="btn quiet" id="redoBtn" title="Redo (Ctrl+Shift+Z)" disabled>Redo &#x21B7;</button></div>
     <div id="lbSide" style="display:flex;flex-direction:column;gap:12px">
-      <p class="help">Drag pictures and words into the panels, or click one and then a panel. Click a panel to size it. Click words to edit them or link them to another page.</p>
-      <div class="tabs" role="tablist" id="lbTabs" aria-label="What to add" style="grid-template-columns:1fr 1fr 1fr"><button class="tab" role="tab" data-lbtab="pics" aria-selected="true">Pictures</button><button class="tab" role="tab" data-lbtab="words" aria-selected="false">Words</button><button class="tab" role="tab" data-lbtab="tech" aria-selected="false">Technical</button></div>
+      <p class="help" id="lbHelp">Drag pictures and words into the panels, or click one and then a panel. Click a panel to size it. Click words to edit them or link them to another page.</p>
+      <div class="tabs" role="tablist" id="lbTabs" aria-label="What to add" style="grid-template-columns:1fr 1fr"><button class="tab" role="tab" data-lbtab="pics" aria-selected="true">Pictures</button><button class="tab" role="tab" data-lbtab="words" aria-selected="false">Words</button></div>
       <div id="lbPics" role="tabpanel" aria-label="Pictures"></div>
       <div id="lbTech" role="tabpanel" aria-label="Technical" hidden>
         <div class="maker">
@@ -339,7 +341,6 @@ textarea:focus{border-color:var(--blue);outline:none}
       </div>
     </div>
 
-    <div class="ux-panel" id="reflectPanel" hidden></div>
     <div class="save-row">
       <button class="btn quiet" id="saveWork" title="Download a file with your lookbook, looks, uploads, and answers">&#x2B07; Save my work</button>
       <button class="btn quiet" id="openWork" title="Open a work file you saved before">&#x2B06; Open my work</button>
@@ -356,6 +357,9 @@ textarea:focus{border-color:var(--blue);outline:none}
       <div class="chrome" aria-hidden="true"><div class="lights"><span></span><span></span><span></span></div><div class="address" id="lbAddr">lookbook/cover.html</div></div>
       <div class="lb-scroll" id="lbScroll"><div id="lbPage"></div></div>
     </main>
+  </section>
+  <section class="stage" id="planQStage" aria-label="Garment planner" hidden>
+    <div class="ux-panel" id="reflectPanel"></div>
   </section>
   <section class="stage" id="planStage" aria-label="Detail library" hidden>
     <div class="plan-head">
@@ -645,7 +649,7 @@ function ensureMask(p) {
   computeMask(p).then(function (u) {
     MASKS[p.id] = u;
     if (!u && p.uploaded) say(p.name + ': no closed outline found, so color fill is off. Close gaps in the linework and upload it again.');
-    renderBoard(); renderLooks(); if (selected) renderInspector(); if (mode === 'lookbook') renderLb();
+    renderBoard(); renderLooks(); if (selected) renderInspector(); if (mode === 'lookbook' || mode === 'technical') renderLb();
   });
 }
 
@@ -1238,7 +1242,7 @@ $('#saveLook').addEventListener('click', function () {
   if (idx >= 0) {
     var cur = state.looks[idx]; cur.placed = JSON.parse(JSON.stringify(P)); cur.board = JSON.parse(JSON.stringify(state.board));
     if (state.name && state.name !== 'Untitled look') cur.name = state.name;
-    save(); renderLooks(); if (mode === 'lookbook') renderLb(); say(cur.name + ' updated. Lookbook pages that use it show the new version.'); return;
+    save(); renderLooks(); if (mode === 'lookbook' || mode === 'technical') renderLb(); say(cur.name + ' updated. Lookbook pages that use it show the new version.'); return;
   }
   var nl = {id:lbUid('lk'), name:nm, placed:JSON.parse(JSON.stringify(P)), board:JSON.parse(JSON.stringify(state.board))};
   state.looks.push(nl); state.lookId = nl.id;
@@ -1367,17 +1371,18 @@ $('#reflectPanel').addEventListener('click', function (e) {
 
 /* ================= Modes and global ================= */
 function setMode(m, quiet) {
-  mode = m; var app = $('#app');
-  ['lookbook', 'planner', 'fitting'].forEach(function (k) { app.classList.toggle('mode-' + k, k === m); });
+  mode = m; var app = $('#app'), lbLike = m === 'lookbook' || m === 'technical';
+  ['lookbook', 'planner', 'library', 'technical', 'fitting'].forEach(function (k) { app.classList.toggle('mode-' + k, k === m); });
   document.querySelectorAll('.mode').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.mode === m); });
-  $('#lbSide').hidden = m !== 'lookbook'; $('#lbStage').hidden = m !== 'lookbook'; $('#lbInspector').hidden = m !== 'lookbook';
-  $('#reflectPanel').hidden = m !== 'planner'; $('#planStage').hidden = m !== 'planner';
+  $('#lbSide').hidden = !lbLike; $('#lbStage').hidden = !lbLike; $('#lbInspector').hidden = !lbLike;
+  $('#planQStage').hidden = m !== 'planner'; $('#planStage').hidden = m !== 'library';
   $('#buildSide').hidden = m !== 'fitting'; $('#fitStage').hidden = m !== 'fitting'; $('#inspector').hidden = m !== 'fitting';
   lbMenu = false;
-  if (m === 'planner') { renderReflect(); renderDetLib(); }
-  if (m === 'lookbook') renderLb();
+  if (m === 'planner') renderReflect();
+  if (m === 'library') renderDetLib();
+  if (lbLike) renderLb();
   if (m === 'fitting') { renderTabs(); renderTray(); renderBoard(); renderInspector(); renderLooks(); }
-  if (!quiet) say(m === 'lookbook' ? 'Lookbook. Drop looks and words into panels, and link your pages.' : m === 'planner' ? 'Garment planner. Answer the questions and build your detail library.' : 'Fitting room. Put pieces on the figure and save looks.');
+  if (!quiet) say(m === 'lookbook' ? 'Lookbook. Drop looks and words into panels, and link your pages.' : m === 'planner' ? 'Garment planner. Answer the questions about who the garment is for.' : m === 'library' ? 'Detail library. Upload and sort reference pictures for each garment detail.' : m === 'technical' ? 'Technical. Make a technical page for one garment: flats, pattern pieces, and assembly steps.' : 'Fitting room. Put pieces on the figure and save looks.');
 }
 $('#modeSwitch').addEventListener('click', function (e) { var b = e.target.closest('.mode'); if (b) setMode(b.dataset.mode); });
 $('#undoBtn').addEventListener('click', undo); $('#redoBtn').addEventListener('click', redo);
@@ -1385,9 +1390,9 @@ document.addEventListener('keydown', function (e) {
   var tag = (e.target.tagName || '').toLowerCase(), typing = tag === 'input' && e.target.type === 'text' || tag === 'textarea';
   if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z') && !typing) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
   else if ((e.ctrlKey || e.metaKey) && e.key === 'y' && !typing) { e.preventDefault(); redo(); }
-  else if (e.key === 'Escape' && mode === 'lookbook' && (lbSel || lbArmed || lbMenu)) { lbSel = null; lbArmed = null; lbMenu = false; renderLb(); }
+  else if (e.key === 'Escape' && (mode === 'lookbook' || mode === 'technical') && (lbSel || lbArmed || lbMenu)) { lbSel = null; lbArmed = null; lbMenu = false; renderLb(); }
   else if (e.key === 'Escape' && selected) { selected = null; drawSelection(); renderInspector(); }
-  else if ((e.key === 'Delete' || e.key === 'Backspace') && mode === 'lookbook' && lbSel && lbSel.t === 'word' && !typing && tag !== 'input' && tag !== 'select') { e.preventDefault(); detachWord(lbSel.id); lbSel = null; commit(); renderLb(); say('Taken off the page. It waits in Words.'); }
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && (mode === 'lookbook' || mode === 'technical') && lbSel && lbSel.t === 'word' && !typing && tag !== 'input' && tag !== 'select') { e.preventDefault(); detachWord(lbSel.id); lbSel = null; commit(); renderLb(); say('Taken off the page. It waits in Words.'); }
 });
 $('#lookName').addEventListener('input', function (e) { state.name = e.target.value; save(); });
 $('#lookName').addEventListener('change', function () { commit(); });
@@ -1443,8 +1448,9 @@ function fitThumbs(root) {
 function renderAll() {
   $('#lookName').value = state.name || ''; $('#figChk').checked = !!state.board.figure; $('#bodySel').value = state.board.body || 's8'; $('#tuckChk').checked = !!state.board.tuck;
   renderTabs(); renderTray(); renderBoard(); renderInspector(); renderLooks(); renderWearer();
-  if (mode === 'planner') { renderReflect(); renderDetLib(); }
-  if (mode === 'lookbook') renderLb();
+  if (mode === 'planner') renderReflect();
+  if (mode === 'library') renderDetLib();
+  if (mode === 'lookbook' || mode === 'technical') renderLb();
 }
 
 /* ================= Lookbook (website-planner layout) ================= */
@@ -1579,7 +1585,7 @@ function pageHTML(pg, ex) {
   return h + '</div>';
 }
 function renderLb() {
-  if (mode !== 'lookbook') return;
+  if (mode !== 'lookbook' && mode !== 'technical') return;
   var lb = lbState(), pg = curPage();
   if (lbSel && lbSel.t === 'panel' && !findPanel(lbSel.id)) lbSel = null;
   if (lbSel && lbSel.t === 'word' && !wordById(lbSel.id)) lbSel = null;
@@ -1599,8 +1605,10 @@ function renderLb() {
   renderLbTray(); renderLbInspector();
 }
 function renderLbTray() {
-  document.querySelectorAll('#lbTabs .tab').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.lbtab === lbTab); });
-  $('#lbPics').hidden = lbTab !== 'pics'; $('#lbWords').hidden = lbTab !== 'words'; $('#lbTech').hidden = lbTab !== 'tech';
+  var tech = mode === 'technical', tab = tech ? 'tech' : (lbTab === 'tech' ? 'pics' : lbTab);
+  $('#lbTabs').hidden = tech; $('#lbHelp').hidden = tech;
+  document.querySelectorAll('#lbTabs .tab').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.lbtab === tab); });
+  $('#lbPics').hidden = tab !== 'pics'; $('#lbWords').hidden = tab !== 'words'; $('#lbTech').hidden = tab !== 'tech';
   var A = $('#lbPics'); A.innerHTML = '';
   function group(title, items, empty, extra, host) {
     var H = host || A;
@@ -1621,7 +1629,7 @@ function renderLbTray() {
   group('Saved looks', state.looks.map(function (lk) { return {ref:'look:' + lk.id, src:lookSrc(lk), name:lk.name, delLook:lk.id}; }), 'Save looks in the Fitting room. They show up here, ready to drop.');
   var up = el('button', 'add-tile lb-add'); up.dataset.act = 'lbUpload'; up.appendChild(document.createTextNode('+ Upload')); up.appendChild(el('span', '', 'A downloaded look, a photo, or a sketch'));
   group('Your uploads', Object.keys(MEDIA).filter(function (k) { return MEDIA[k].kind === 'lb'; }).map(function (k) { return {ref:'up:' + k, src:MEDIA[k].src, name:MEDIA[k].name, del:k}; }), '', up);
-  group('Detail library', Object.keys(MEDIA).filter(function (k) { return MEDIA[k].kind === 'det'; }).map(function (k) { return {ref:'det:' + k, src:MEDIA[k].src, name:MEDIA[k].term}; }), 'Add detail pictures in the Garment planner.');
+  group('Detail library', Object.keys(MEDIA).filter(function (k) { return MEDIA[k].kind === 'det'; }).map(function (k) { return {ref:'det:' + k, src:MEDIA[k].src, name:MEDIA[k].term}; }), 'Add detail pictures in the Detail library.');
   group('Library pieces', lib().filter(function (p) { return (state.hidden || []).indexOf(p.id) < 0; }).map(function (p) { return {ref:'piece:' + p.id, src:pieceSrc(p), name:p.code + ' ' + p.name}; }));
   var TD = $('#lbTechDraw'); TD.innerHTML = '';
   var up2 = el('button', 'add-tile lb-add'); up2.dataset.act = 'lbUpload'; up2.appendChild(document.createTextNode('+ Upload')); up2.appendChild(el('span', '', 'Technical flats, pattern sheets, or assembly diagrams'));
