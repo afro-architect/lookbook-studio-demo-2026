@@ -232,6 +232,8 @@ textarea:focus{border-color:var(--blue);outline:none}
 .wk-list .nm{font-weight:700}.wk-list .ct{display:block;font-size:13px;opacity:.75;font-weight:400}
 .wk-list li.all{border-color:var(--bad,#b3261e)}
 #aiBtn,#workBtn{margin-top:4px}
+#tcChips{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}.tc-chip{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;border:2px solid var(--line);border-radius:10px;padding:6px 10px;font-weight:700;font-size:14px;background:var(--paper);cursor:pointer}.tc-chip input{width:auto;margin:0}.tc-chip small{font-weight:400;opacity:.7;font-size:12px}#tcSrc{width:100%;box-sizing:border-box;padding:6px 8px;border:2px solid var(--line);border-radius:8px;font:inherit;margin:2px 0 8px;background:var(--paper);color:inherit}
+#tcSelBox[hidden],#tcInvBox[hidden]{display:none}
 #undoBar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--paper);border-radius:14px;padding:8px 8px 8px 16px;box-shadow:0 4px 18px rgba(0,0,0,.3);max-width:calc(100vw - 24px);font-weight:600}
 #undoBar[hidden]{display:none}#undoBar .btn{background:var(--paper);color:var(--ink)}
 #aiDlg{max-width:min(680px,calc(100vw - 24px));width:100%;box-sizing:border-box;border:2px solid var(--line);border-radius:16px;background:var(--paper);color:inherit;padding:18px;max-height:calc(100vh - 24px);overflow:auto}
@@ -328,10 +330,14 @@ textarea:focus{border-color:var(--blue);outline:none}
       <div id="lbPics" role="tabpanel" aria-label="Pictures"></div>
       <div id="lbTech" role="tabpanel" aria-label="Technical" hidden>
         <div class="maker">
-          <p class="help small">Make a technical page for one garment: front and back flats, pattern pieces, and assembly steps. Pick a design from your pattern inventory to fill in what is known.</p>
-          <label for="tcName" class="q">Garment</label>
-          <input id="tcName" list="tcList" placeholder="Pick a design or type a name" autocomplete="off">
-          <datalist id="tcList"></datalist>
+          <p class="help small">Make a technical page for one garment: front and back flats, pattern pieces, and assembly steps. Start from your pattern inventory, or from the pieces and details you chose in the Fitting room and the Garment planner.</p>
+          <label for="tcSrc" class="q">Start from</label>
+          <select id="tcSrc" class="text-in"></select>
+          <div id="tcInvBox">
+            <label for="tcName" class="q">Garment</label>
+            <input id="tcName" list="tcList" placeholder="Pick a design or type a name" autocomplete="off">
+            <datalist id="tcList"></datalist>
+          </div>
           <label for="tcNo" class="q">Pattern or style number</label>
           <input id="tcNo" autocomplete="off">
           <label for="tcFab" class="q">Fabric</label>
@@ -339,6 +345,12 @@ textarea:focus{border-color:var(--blue);outline:none}
           <label for="tcSizes" class="q">Sizes</label>
           <input id="tcSizes" autocomplete="off">
           <button class="btn" id="tcMake">Make a technical page</button>
+          <div id="tcSelBox" hidden>
+            <p class="help small">Details found in your selections. Untick any you do not want on the page.</p>
+            <div id="tcChips"></div>
+            <button class="btn" id="tcMakeSel">Make the page from these details</button>
+          </div>
+          <button class="btn quiet" id="tcRefresh" hidden title="Replaces the pattern, assembly and key panels. Panels you wrote yourself stay.">Refresh details from my selections</button>
         </div>
         <div id="lbTechDraw"></div>
       </div>
@@ -1682,12 +1694,14 @@ function refSrc(r) {
   var t = refParts(r);
   if (t[0] === 'look') { var lk = state.looks.filter(function (l) { return l.id === t[1]; })[0]; return lk ? lookSrc(lk) : null; }
   if (t[0] === 'piece') { var p = pieceById(t[1]); return p ? pieceSrc(p) : null; }
+  if (t[0] === 'key') return keySrc(t[1]);
   var m = MEDIA[t[1]]; return m ? m.src : null;
 }
 function refName(r) {
   var t = refParts(r);
   if (t[0] === 'look') { var lk = state.looks.filter(function (l) { return l.id === t[1]; })[0]; return lk ? lk.name : 'Look'; }
   if (t[0] === 'piece') { var p = pieceById(t[1]); return p ? p.code + ' ' + p.name : 'Piece'; }
+  if (t[0] === 'key') return 'Annotation key';
   var m = MEDIA[t[1]]; return m ? (m.kind === 'det' ? m.term : m.name) : 'Picture';
 }
 
@@ -1755,6 +1769,7 @@ function renderLbTray() {
   $('#lbTabs').hidden = tech; $('#lbHelp').hidden = tech;
   document.querySelectorAll('#lbTabs .tab').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.lbtab === tab); });
   $('#lbPics').hidden = tab !== 'pics'; $('#lbWords').hidden = tab !== 'words'; $('#lbTech').hidden = tab !== 'tech';
+  if (tech) renderTechSel();
   var A = $('#lbPics'); A.innerHTML = '';
   function group(title, items, empty, extra, host) {
     var H = host || A;
@@ -1982,6 +1997,196 @@ function makeTechPage() {
   say('Technical page made for ' + name + '. It links back to ' + cover.name + '. Drop your flats and sheets into the panels.');
 }
 $('#tcMake').addEventListener('click', makeTechPage);
+/* ================= Technical pages built from your selections ================= */
+/* Marks used on the page. Conventions vary between pattern companies, so the key on the page defines what each mark means here. */
+var TSYM_ORDER = ['callout', 'cut', 'stitch', 'seam', 'grain', 'fold', 'notch', 'dot', 'centerline', 'lengthen', 'dart', 'pleat', 'gather', 'button', 'foldline', 'interface'];
+var TSYM_BASIC = ['callout', 'cut', 'stitch', 'seam', 'grain', 'fold', 'notch', 'dot', 'centerline', 'lengthen'];
+var TSYM = {
+  callout:{n:'Callout', d:'A numbered circle on a leader line. The number matches the list on this page.',
+    g:'<circle cx="40" cy="22" r="12" fill="#fff" stroke="#1C1C20" stroke-width="2"/><text x="40" y="27" text-anchor="middle" font-size="14" font-weight="700" fill="#1C1C20">1</text><path d="M52 22 H112" stroke="#1C1C20" stroke-width="1.5"/><path d="M112 22 l-9 -4.5 v9 z" fill="#1C1C20"/>'},
+  cut:{n:'Cutting line', d:'The outside edge of the pattern piece. Cut along it.',
+    g:'<path d="M12 22 H138" stroke="#1C1C20" stroke-width="3.5"/>'},
+  stitch:{n:'Stitching line', d:'Where the seam is sewn. Shown dashed.',
+    g:'<path d="M12 22 H138" stroke="#1C1C20" stroke-width="1.6" stroke-dasharray="7 5"/>'},
+  seam:{n:'Seam allowance', d:'The space between the cutting line and the stitching line.',
+    g:'<path d="M12 11 H138" stroke="#1C1C20" stroke-width="3.5"/><path d="M12 33 H138" stroke="#1C1C20" stroke-width="1.6" stroke-dasharray="7 5"/><path d="M75 14 V30" stroke="#1C1C20" stroke-width="1.4"/><path d="M75 14 l-3.5 6 h7 z M75 30 l-3.5 -6 h7 z" fill="#1C1C20"/>'},
+  grain:{n:'Grainline', d:'An arrow that runs parallel to the lengthwise threads of the fabric.',
+    g:'<path d="M18 22 H132" stroke="#1C1C20" stroke-width="1.8"/><path d="M10 22 l11 -5 v10 z M140 22 l-11 -5 v10 z" fill="#1C1C20"/>'},
+  fold:{n:'Cut on fold', d:'Place this edge on a fold of fabric. The arrows point to the fold.',
+    g:'<path d="M16 5 V39" stroke="#1C1C20" stroke-width="3.5"/><path d="M20 10 H92 V34 H20" fill="none" stroke="#1C1C20" stroke-width="1.8"/><path d="M18 10 l9 -4.5 v9 z M18 34 l9 -4.5 v9 z" fill="#1C1C20"/>'},
+  notch:{n:'Notches', d:'Small marks on the cutting line. Match them when joining pieces.',
+    g:'<path d="M12 34 H138" stroke="#1C1C20" stroke-width="3.5"/><path d="M40 34 l-5 -11 h10 z" fill="#1C1C20"/><path d="M80 34 l-5 -11 h10 z M96 34 l-5 -11 h10 z" fill="#1C1C20"/>'},
+  dot:{n:'Dot', d:'A placement mark for dart points, pockets, pleats and trim.',
+    g:'<circle cx="75" cy="22" r="5" fill="#1C1C20"/>'},
+  centerline:{n:'Center front or back', d:'A long-short-long dashed line along the center of the garment.',
+    g:'<path d="M12 22 H138" stroke="#1C1C20" stroke-width="2" stroke-dasharray="22 5 5 5"/>'},
+  lengthen:{n:'Lengthen or shorten', d:'Two parallel lines. Cut between them and spread or overlap the pieces.',
+    g:'<path d="M20 15 H130 M20 29 H130" stroke="#1C1C20" stroke-width="2"/>'},
+  dart:{n:'Dart', d:'Sew from the wide end to the dot at the point, then press.',
+    g:'<path d="M24 5 L100 22 L24 39" fill="none" stroke="#1C1C20" stroke-width="2"/><circle cx="100" cy="22" r="4.5" fill="#1C1C20"/>'},
+  pleat:{n:'Pleat', d:'Lines mark the folds. The arrow shows which way the fold goes.',
+    g:'<path d="M36 6 V38 M76 6 V38 M116 6 V38" stroke="#1C1C20" stroke-width="2"/><path d="M40 22 H66" stroke="#1C1C20" stroke-width="1.6"/><path d="M72 22 l-9 -4.5 v9 z" fill="#1C1C20"/>'},
+  gather:{n:'Gathering', d:'A wavy line between two notches, where the edge is gathered to fit.',
+    g:'<path d="M18 22 q8 -14 16 0 t16 0 t16 0 t16 0 t16 0 t16 0" fill="none" stroke="#1C1C20" stroke-width="1.8"/><path d="M18 34 l-4 -10 h8 z M130 34 l-4 -10 h8 z" fill="#1C1C20"/>'},
+  button:{n:'Button and buttonhole', d:'The circle with a cross is the button. The barred line is the buttonhole.',
+    g:'<circle cx="36" cy="22" r="11" fill="none" stroke="#1C1C20" stroke-width="2"/><path d="M29 15 L43 29 M43 15 L29 29" stroke="#1C1C20" stroke-width="2"/><path d="M80 22 H134 M80 14 V30 M134 14 V30" stroke="#1C1C20" stroke-width="2"/>'},
+  foldline:{n:'Fold or press line', d:'A dash-dot line to fold or press along.',
+    g:'<path d="M12 22 H138" stroke="#1C1C20" stroke-width="1.8" stroke-dasharray="12 4 2 4"/>'},
+  interface:{n:'Interfacing', d:'A hatched area that gets interfacing.',
+    g:'<rect x="30" y="7" width="90" height="30" fill="none" stroke="#1C1C20" stroke-width="2"/><path d="M40 37 L70 7 M56 37 L86 7 M72 37 L102 7 M88 37 L118 7 M104 37 L120 21" stroke="#1C1C20" stroke-width="1.3"/>'}
+};
+function keySVG(ids) {
+  var rows = TSYM_ORDER.filter(function (k) { return ids.indexOf(k) >= 0; }), rh = 54, H = 52 + rows.length * rh + 8, out = '';
+  out += '<text x="16" y="30" font-size="17" font-weight="700" fill="#1C1C20" font-family="Arial, sans-serif">Annotation key</text>';
+  rows.forEach(function (k, i) {
+    var y = 44 + i * rh, S = TSYM[k];
+    out += '<g transform="translate(16 ' + y + ')"><rect x="0" y="0" width="150" height="44" rx="6" fill="#fff" stroke="#D5D5DB"/>' + S.g + '</g>';
+    out += '<text x="182" y="' + (y + 18) + '" font-size="14" font-weight="700" fill="#1C1C20" font-family="Arial, sans-serif">' + S.n + '</text>';
+    out += '<text x="182" y="' + (y + 36) + '" font-size="12" fill="#3A3A42" font-family="Arial, sans-serif">' + esc(S.d) + '</text>';
+  });
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 ' + H + '" width="700" height="' + H + '"><rect width="700" height="' + H + '" fill="#fff"/>' + out + '</svg>');
+}
+function keySrc(spec) { return keySVG(['callout', 'cut', 'stitch', 'seam', 'grain', 'fold', 'notch', 'dot', 'centerline', 'lengthen'].concat(String(spec || '').split('+').filter(Boolean))); }
+
+/* term: stage (1 prepare, 2 body, 3 neck and sleeves, 4 waist and closures, 5 legs, hems and finish), mark, pattern note, assembly step */
+var TNOTES = {
+  'Darts':{s:1, m:['dart', 'dot'], p:'Draw the dart legs from the wide end to the point. Mark the point with a dot and both leg ends with notches.', a:'Fold each dart with right sides together, stitch from the wide end to the point, tie off, and press toward the center or down.'},
+  'Pleats':{s:1, m:['pleat', 'foldline'], p:'Mark every fold line and placement line. Arrows show which way each pleat folds. Add the extra width the pleats take up.', a:'Fold each pleat along its fold line to its placement line, baste across the top, and press before joining to other pieces.'},
+  'Gathered':{s:1, m:['gather'], p:'Mark the gathering line with a notch at each end. Cut the piece longer than the edge it joins.', a:'Sew two rows of long stitches inside the seam allowance, pull the threads until the edge fits, spread the gathers evenly, then stitch the seam.'},
+  'Origami fold':{s:1, m:['foldline', 'dot'], p:'Mark each fold line and the dots where folds meet. Mark the right side of the piece.', a:'Fold along the marked lines in order, pin at the dots, baste the folds in place, and then treat the folded piece as one.'},
+  'Drape':{s:1, m:['grain', 'dot'], p:'Mark the grainline and note how the piece is cut. The way a drape hangs depends on the grain. Mark where it is anchored with dots.', a:'Anchor the drape at the marked dots with small stitches, and let the piece hang before hemming or finishing.'},
+  'Asymmetric drape':{s:1, m:['grain', 'dot'], p:'Mark the grainline and the dots where the drape is anchored. Mark the left and right sides, since the pieces are not mirror images.', a:'Join the draped side first, anchor it at the dots, and let it hang before finishing the edges.'},
+  'Wrap':{s:1, m:['dot', 'button'], p:'Mark the overlap, the tie or closure points, and which edge goes on top.', a:'Finish the wrap edges first, then attach ties or closures at the marked points.'},
+  'Fitted bodice':{s:2, m:['notch', 'dot'], p:'Mark the bust, waist and hip levels. Notch where seams meet.', a:'Join the bodice pieces at the notches, press the seams, and try on before moving on.'},
+  'Bustier':{s:2, m:['centerline', 'interface'], p:'Mark the center front and the seams that carry boning or support. Mark the interfacing areas.', a:'Add interfacing or support at the marked seams before joining, then close the bodice and check the fit.'},
+  'Peplum':{s:2, m:['gather', 'notch'], p:'Mark the waist seam on the bodice and on the peplum with matching notches. Mark the fold or flare.', a:'Finish the peplum hem first, then join it to the waist seam at the notches with right sides together.'},
+  'Structured shoulder':{s:3, m:['notch', 'dot'], p:'Mark the shoulder seam, the center of the sleeve cap and where shaping or a pad sits.', a:'Add the shoulder shaping at the marked points before attaching the sleeve.'},
+  'Halter':{s:3, m:['dot', 'notch'], p:'Mark where each strap attaches and where the neck ties or closes.', a:'Make the strap, attach it at the dots, and finish the neck edge.'},
+  'One-shoulder':{s:3, m:['notch', 'dot'], p:'Mark the diagonal neckline and where the strap or shoulder attaches.', a:'Stabilize the diagonal edge with stay tape before sewing, then attach the strap at the dots.'},
+  'Off-shoulder':{s:3, m:['foldline', 'dot'], p:'Mark the casing line along the top edge and the length of elastic or stay tape.', a:'Make the casing, thread the elastic or tape, and try on for fit before closing the ends.'},
+  'Deep V':{s:3, m:['dot', 'notch'], p:'Mark the point of the V and the neckline seam. Mark where stay tape goes.', a:'Stay-stitch the V, add the facing or binding, and clip to the point so it lies flat.'},
+  'Sweetheart neckline':{s:3, m:['dot', 'notch'], p:'Mark the center dip and notch the curves on each side.', a:'Clip the curves and the center point before turning the facing, and press.'},
+  'Keyhole':{s:3, m:['dot', 'button'], p:'Mark the shape of the opening and where the closure sits at its top.', a:'Face or bind the opening, clip the curves, and add a small closure at the marked point.'},
+  'Cap sleeve':{s:3, m:['notch'], p:'Notch the center of the sleeve cap and match it to the armhole notches.', a:'Ease the sleeve cap into the armhole at the notches, stitch, then finish the sleeve edge.'},
+  'Long sleeve':{s:3, m:['notch', 'lengthen'], p:'Notch the sleeve cap and the elbow. Mark the cuff or hem line, and a lengthen or shorten line.', a:'Sew the sleeve seam, ease the cap into the armhole at the notches, then finish the cuff or hem.'},
+  'Statement sleeve':{s:3, m:['gather', 'pleat'], p:'Mark where the fullness sits, as gathers or pleats, and match the cap notches.', a:'Make the fullness first, then ease the sleeve into the armhole at the notches and finish the edge.'},
+  'Banded waist':{s:4, m:['interface', 'centerline', 'notch'], p:'Cut the band on the grain. Mark the center front, center back and side points. Mark the interfacing.', a:'Interface the band, stitch it to the waist seam at the notches, and press the seam toward the band.'},
+  'Adjustable waist':{s:4, m:['dot', 'button'], p:'Mark where the tie, elastic or fastener is placed at the waist.', a:'Add the adjustment at the marked points, and try on at the smallest and largest setting.'},
+  'Closure':{s:4, m:['button', 'interface', 'centerline'], p:'Mark button and buttonhole positions along the center front line, and the interfacing on the facing.', a:'Interface the edge, sew the buttonholes at the marks, and attach buttons or fasteners to match.'},
+  'Pocket':{s:4, m:['dot', 'notch'], p:'Mark the pocket opening with notches and the placement with dots.', a:'Make the pocket, press its edges, and stitch it in place at the marked dots.'},
+  'Trims':{s:4, m:['dot'], p:'Mark where each trim sits with dots.', a:'Add the trim at the marked dots, usually before closing a seam it crosses.'},
+  'Tailored':{s:2, m:['interface', 'notch'], p:'Mark the interfacing areas and the seam allowances. Notch every seam.', a:'Interface the facings and structural areas, press every seam as you sew it, and finish the edges.'},
+  'Wide leg':{s:5, m:['grain', 'lengthen'], p:'Mark the knee and hem widths. Keep the grainline straight down the center of each leg.', a:'Sew the inseams and side seams, join the crotch seam, and hem at the marked line.'},
+  'Slim leg':{s:5, m:['grain', 'lengthen'], p:'Mark the knee and hem widths, and a lengthen or shorten line.', a:'Sew the side seams and inseams, join the crotch seam, press, and hem at the marked line.'},
+  'Pencil':{s:5, m:['dot', 'notch'], p:'Mark the hip curve and the end of any vent or slit.', a:'Sew the side seams, press, then finish the hem and any vent.'},
+  'Mermaid flare':{s:5, m:['notch', 'dot'], p:'Mark where the flare begins at the knee and notch the flare panel seams.', a:'Join the flare panels to the fitted part at the notches, and hem last.'},
+  'Harem':{s:5, m:['gather', 'notch'], p:'Mark the gathering line at the cuff and the extra fullness through the leg.', a:'Gather the leg into a cuff or band at the notches, and press the seam toward the cuff.'},
+  'Maxi':{s:5, m:['lengthen', 'grain'], p:'Mark the floor length, a lengthen or shorten line, and the hem allowance.', a:'Let the garment hang before hemming, then finish with a narrow hem.'},
+  'Shorts':{s:5, m:['lengthen', 'grain'], p:'Mark the finished length, a lengthen or shorten line, and the hem allowance.', a:'Sew the inseams and side seams, join the crotch seam, and hem last after trying on.'},
+  'Cropped':{s:5, m:['lengthen'], p:'Mark the finished length and the hem allowance. Mark a lengthen or shorten line.', a:'Hem last, after trying on, so the length sits where you want it.'},
+  'Back vent':{s:5, m:['dot', 'foldline'], p:'Mark the vent fold, its depth and the overlap. Put a dot at the top of the vent.', a:'Finish the vent edges, stitch the seam above the dot, and tack the top of the vent.'},
+  'Pressed crease':{s:5, m:['foldline', 'grain'], p:'Mark the crease along the grain, from the waist to the hem.', a:'Press the crease along the line with a press cloth.'},
+  'Relaxed fit':{s:2, m:['notch'], p:'Mark the added ease at the hip and the notches that match seams.', a:'Sew the seams, press, and try on to check that the ease sits as planned.'}
+};
+function tNote(term) { return TNOTES[term] || {s:2, m:[], p:'No built-in pattern note for this detail yet. Add what the pattern needs.', a:'No built-in assembly step for this detail yet. Add how it is sewn.', gen:true}; }
+
+function techPieces(src) {
+  var pl = src.kind === 'look' ? ((state.looks.filter(function (l) { return l.id === src.id; })[0] || {}).placed || null) : state.placed;
+  if (!pl) return [];
+  return [pl.top, pl.bottom, pl.sleeve].concat(pl.details || []).filter(Boolean).map(function (it) { return pieceById(it.id); }).filter(Boolean);
+}
+function techTerms(src, off) {
+  var t = {}, add = function (term, why) { if (!term || term === 'Color' || term === 'Print' || term === 'Unsorted') return; (t[term] = t[term] || []); if (t[term].indexOf(why) < 0) t[term].push(why); };
+  var where = src.kind === 'look' ? 'in the look' : 'on the figure';
+  techPieces(src).forEach(function (p) { (p.tags || []).forEach(function (g) { add(g, where); }); });
+  CHECKS.forEach(function (c) { var e = (state.ux.checks[c[0]] || {}).els || []; e.forEach(function (g) { add(g, 'planner: ' + c[1]); }); });
+  Object.keys(MEDIA).forEach(function (k) { if (MEDIA[k].kind === 'det') add(MEDIA[k].term, 'detail library picture'); });
+  return Object.keys(t).filter(function (g) { return (off || []).indexOf(g) < 0; }).sort(function (a, b) { return tNote(a).s - tNote(b).s || a.localeCompare(b); }).map(function (g) { return {term:g, why:t[g], gen:!!tNote(g).gen}; });
+}
+function techSig(src, off) { return JSON.stringify([src.kind === 'look' ? src.id : 'fig', techPieces(src).map(function (p) { return p.id; }), techTerms(src, off).map(function (x) { return x.term; })]); }
+function techAutoPanels(lb, src, off, name) {
+  var pcs = techPieces(src), terms = techTerms(src, off), out = [];
+  var marks = []; terms.forEach(function (x) { tNote(x.term).m.forEach(function (k) { if (marks.indexOf(k) < 0) marks.push(k); }); });
+  var pp = PN({w:6, h:'xl', bg:'#E4EAF1', layout:'top'}); pp.auto = 'tech';
+  var pl = pcs.length ? pcs.map(function (p) { return p.code + ' ' + p.name; }).join('\n') : 'No pieces yet. Put pieces on the figure in the Fitting room.';
+  var pd = terms.length ? terms.map(function (x, i) { return 'Callout ' + (i + 1) + ', ' + x.term + ': ' + tNote(x.term).p + (x.gen ? ' (needs your note)' : ''); }).join('\n') : 'No details selected yet. Pick pieces in the Fitting room or tick details in the Garment planner.';
+  pp.words = [W(lb, 's', 'Pattern pieces and callouts'), W(lb, 'ul', pl), W(lb, 'ul', pd), W(lb, 'p', 'Each callout number matches a numbered circle on the flat or pattern piece.', {size:'s'})];
+  var as = PN({w:6, h:'xl', bg:'#E4EAF1', layout:'top'}); as.auto = 'tech';
+  var steps = ['Step 1: Cut the pieces, and transfer every mark: notches, dots, dart points and grainlines.'];
+  terms.forEach(function (x, i) { steps.push('Step ' + (i + 2) + ' (callout ' + (i + 1) + '): ' + x.term + '. ' + tNote(x.term).a + (x.gen ? ' (needs your note)' : '')); });
+  steps.push('Step ' + (terms.length + 2) + ': Press every seam, finish the hems and edges, and try on.');
+  as.words = [W(lb, 's', 'Assembly steps'), W(lb, 'ul', steps.join('\n')), W(lb, 'p', 'Steps follow a usual order: shape the pieces, join the body, add necks and sleeves, then waist and closures, then legs and hems.', {size:'s'})];
+  var ky = PN({w:12, h:'xl', layout:'top'}); ky.auto = 'tech'; ky.imgs = ['key:' + marks.join('+')];
+  ky.words = [W(lb, 's', 'Annotation key'), W(lb, 'p', 'Marks vary between pattern companies. This key says what each mark means on this page.', {size:'s'})];
+  out.push(pp, as, ky);
+  var refs = []; terms.forEach(function (x) { Object.keys(MEDIA).forEach(function (k) { if (MEDIA[k].kind === 'det' && MEDIA[k].term === x.term && refs.length < 6) refs.push('det:' + k); }); });
+  if (refs.length) { var rf = PN({w:12, h:'l', layout:'top'}); rf.auto = 'tech'; rf.imgs = refs; rf.words = [W(lb, 's', 'Detail references'), W(lb, 'p', 'Pictures from your Detail library for the details above.', {size:'s'})]; out.push(rf); }
+  return out;
+}
+function techRemoveAuto(pg, lb) {
+  var gone = [], first = -1;
+  pg.panels.forEach(function (pn, i) { if (pn.auto === 'tech') { if (first < 0) first = i; gone = gone.concat(pn.words); } });
+  pg.panels = pg.panels.filter(function (pn) { return pn.auto !== 'tech'; });
+  lb.words = lb.words.filter(function (w) { return gone.indexOf(w.id) < 0; });
+  return first;
+}
+function makeTechFromSel() {
+  var v = $('#tcSrc').value, src = v === 'fig' ? {kind:'fig'} : {kind:'look', id:v}, lk = src.kind === 'look' ? state.looks.filter(function (l) { return l.id === src.id; })[0] : null;
+  var name = $('#tcName').value.trim() || (lk ? lk.name : (state.name && state.name !== 'Untitled look' ? state.name : 'My look'));
+  var off = tcOff.slice();
+  if (!techPieces(src).length) { say('Put pieces on the figure first, or pick a saved look.'); return; }
+  var no = $('#tcNo').value.trim(), fab = $('#tcFab').value.trim(), sz = $('#tcSizes').value.trim();
+  var lb = lbState(), cover = lb.pages[0];
+  var pg = {id:lbUid('pg'), name:'Technical: ' + name, bg:'#FFFFFF', fontH:cover.fontH, fontP:cover.fontP, panels:[]};
+  var spec = [no ? 'Pattern no. ' + no : '', fab ? 'Fabric: ' + fab : '', sz ? 'Sizes: ' + sz : ''].filter(Boolean).join('. ');
+  var hero = PN({w:12, h:'m', bg:'#F6F2EA', layout:'words'});
+  hero.words = [W(lb, 's', 'Technical sheet'), W(lb, 'h', name, {size:'l'}), W(lb, 'p', spec || 'Add the pattern number, fabric, and sizes.'), W(lb, 'b', 'Back to ' + cover.name, {go:'page:' + cover.id})];
+  var fr = PN({w:6, h:'l', layout:'top'}); fr.words = [W(lb, 's', 'Front technical flat'), W(lb, 'p', lk ? 'Your saved look. Swap in a flat if you have one.' : 'Drop the front flat here.', {size:'s'})]; if (lk) fr.imgs = ['look:' + lk.id];
+  var bk = PN({w:6, h:'l', layout:'top'}); bk.words = [W(lb, 's', 'Back technical flat'), W(lb, 'p', 'Drop the back flat here.', {size:'s'})];
+  var notes = PN({w:12, h:'s', layout:'words'});
+  notes.words = [W(lb, 's', 'Notes'), W(lb, 'p', 'Pattern and assembly details come from the pieces and details you chose. They are references to check against your own pattern, not graded patterns. Test the fit in spare cloth.', {size:'s'})];
+  var foot = PN({w:12, h:'s', bg:'#1C1C20', layout:'words'});
+  foot.words = [W(lb, 'a', 'Back to the top', {go:'panel:' + hero.id, align:'center'})];
+  pg.panels = [hero, fr, bk].concat(techAutoPanels(lb, src, off, name), [notes, foot]);
+  pg.tech = {src:src, off:off, sig:techSig(src, off)};
+  lb.pages.push(pg);
+  var cp = cover.panels.filter(function (p) { return p.role === 'contents'; })[0] || cover.panels[cover.panels.length - 1];
+  if (cp) cp.words.push(W(lb, 'b', 'Technical: ' + name, {go:'page:' + pg.id}));
+  lb.cur = pg.id; lbSel = null; lbMenu = false; commit(); renderLb();
+  say('Technical page made from your selections. It links back to ' + cover.name + '.');
+}
+function refreshTech() {
+  var pg = curPage(), lb = lbState(); if (!pg.tech) return;
+  var at = techRemoveAuto(pg, lb), terms = techPieces(pg.tech.src);
+  if (at < 0) at = Math.min(3, pg.panels.length);
+  var fresh = techAutoPanels(lb, pg.tech.src, pg.tech.off || [], pg.name);
+  Array.prototype.splice.apply(pg.panels, [at, 0].concat(fresh));
+  pg.tech.sig = techSig(pg.tech.src, pg.tech.off || []); lbSel = null; commit(); renderLb();
+  say('Details refreshed from your selections. Panels you wrote yourself were left alone.');
+}
+var tcOff = [];
+function renderTechSel() {
+  var sel = $('#tcSrc'), cur = sel.value || 'inv';
+  sel.innerHTML = ''; [['inv', 'A design from the pattern inventory'], ['fig', 'What is on the figure now']].concat(state.looks.map(function (l) { return [l.id, 'Saved look: ' + l.name]; })).forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; sel.appendChild(op); });
+  sel.value = Array.prototype.some.call(sel.options, function (o) { return o.value === cur; }) ? cur : 'inv';
+  var fromSel = sel.value !== 'inv'; $('#tcInvBox').hidden = fromSel; $('#tcMake').hidden = fromSel; $('#tcSelBox').hidden = !fromSel;
+  var box = $('#tcChips'); box.innerHTML = '';
+  if (fromSel) {
+    var src = sel.value === 'fig' ? {kind:'fig'} : {kind:'look', id:sel.value}, all = techTerms(src, []);
+    if (!all.length) box.appendChild(el('p', 'help small', 'No details yet. Put pieces on the figure in the Fitting room, or tick details in the Garment planner.'));
+    all.forEach(function (x) {
+      var lab = el('label', 'tc-chip'), cb = el('input'); cb.type = 'checkbox'; cb.checked = tcOff.indexOf(x.term) < 0; cb.dataset.term = x.term;
+      lab.appendChild(cb); lab.appendChild(document.createTextNode(' ' + x.term)); lab.appendChild(el('small', '', x.why.join(', '))); box.appendChild(lab);
+    });
+  }
+  var pg = curPage(), rb = $('#tcRefresh'); rb.hidden = !(mode === 'technical' && pg.tech);
+  if (!rb.hidden) { var stale = techSig(pg.tech.src, pg.tech.off || []) !== pg.tech.sig; rb.textContent = stale ? 'Your selections changed. Refresh details' : 'Refresh details from my selections'; rb.classList.toggle('send', stale); }
+}
+$('#tcSrc').addEventListener('change', function () { tcOff = []; renderTechSel(); });
+$('#tcChips').addEventListener('change', function (e) { var t = e.target.dataset && e.target.dataset.term; if (!t) return; var i = tcOff.indexOf(t); if (e.target.checked && i >= 0) tcOff.splice(i, 1); if (!e.target.checked && i < 0) tcOff.push(t); });
+$('#tcMakeSel').addEventListener('click', makeTechFromSel);
+$('#tcRefresh').addEventListener('click', refreshTech);
+
 function techLine(p) { var m = /^(\d{2})[TB]$/.exec(p.code || ''), n = m ? +m[1] : 0; return p.code + ' ' + p.name + (n >= 1 && n <= 26 ? ' (technical sheet, page ' + (14 + n) + ')' : ''); }
 function makeLookPage(lk) {
   var lb = lbState(), cover = lb.pages[0], a = state.ux.about || {};
