@@ -449,6 +449,7 @@ textarea:focus{border-color:var(--blue);outline:none}
       <input class="look-name" id="lookName" maxlength="60" aria-label="Name of this look" spellcheck="false">
       <label class="toggle"><input type="checkbox" id="figChk"> Figure</label>
       <label class="toggle">Size <select id="sizeSel" aria-label="Size"><option value="4">Size 4</option><option value="6">Size 6</option><option value="8">Size 8</option><option value="10">Size 10</option><option value="12">Size 12</option><option value="14">Size 14</option><option value="16">Size 16</option><option value="18">Size 18</option><option value="20">Size 20</option><option value="22">Size 22</option><option value="24">Size 24</option><option value="26">Size 26</option></select></label>
+      <label class="toggle">Skin tone <select id="skinSel" aria-label="Figure skin tone"><option value="mannequin">Mannequin</option><option value="light">Light</option><option value="medium">Medium</option><option value="brown">Brown</option><option value="deep">Deep dark</option></select></label>
       <label class="toggle">Shape <select id="shapeSel" aria-label="Body shape"><option value="straight">Straight</option><option value="hour">Hourglass</option><option value="pear">Pear</option><option value="apple">Apple</option><option value="invtri">Inverted triangle</option></select></label>
       <label class="toggle">Bust band <select id="bandSel" aria-label="Bra band size"><option value="0">From size</option><option value="30">30</option><option value="32">32</option><option value="34">34</option><option value="36">36</option><option value="38">38</option><option value="40">40</option><option value="42">42</option><option value="44">44</option><option value="46">46</option><option value="48">48</option><option value="50">50</option><option value="52">52</option><option value="54">54</option></select></label>
       <label class="toggle">Cup <select id="cupSel" aria-label="Cup size"><option value="1">AA</option><option value="2">A</option><option value="3">B</option><option value="4">C</option><option value="5">D</option><option value="6">DD</option><option value="7">E</option><option value="8">F</option><option value="9">G</option><option value="10">H</option></select></label>
@@ -699,9 +700,18 @@ var FEATS = [
 ];
 var FEATB = [['Soft or lower-set bum', 'Gluteal ptosis'], ['Back rolls and bra-line fullness', 'Thoracic lipodystrophy'], ['Dimpled skin, stretch marks, crepey skin', 'Cellulite, striae, cutaneous elastosis']];
 function featOf(board, k) { var f = board && board.feat; return (f && f[k]) || 0; }
+var SKINS = {
+  mannequin:{n:'Mannequin', lo:[59, 51, 80], hi:[240, 238, 246], seam:'#9C94AE', sp:1},
+  light:{n:'Light', lo:[122, 74, 60], hi:[248, 218, 194], seam:'#A9705A', sp:0.8},
+  medium:{n:'Medium', lo:[84, 46, 30], hi:[206, 152, 106], seam:'#7A4630', sp:0.8},
+  brown:{n:'Brown', lo:[52, 28, 18], hi:[160, 104, 68], seam:'#6B3F2A', sp:0.9},
+  deep:{n:'Deep dark', lo:[18, 10, 7], hi:[128, 84, 62], seam:'#7C5642', sp:1}
+};
+function skinOf(board) { return SKINS[board && board.skin] || SKINS.mannequin; }
+function skinSig(board) { return board && SKINS[board.skin] && board.skin !== 'mannequin' ? 'k' + board.skin : ''; }
 function featSig(board) { var f = board && board.feat; if (!f) return ''; var o = ''; FEATS.forEach(function (x) { if (f[x[0]]) o += x[0].charAt(0) + x[0].length + f[x[0]]; }); return o ? 'f' + o : ''; }
 function armG(b) { var mass = b.bu * 0.4 + b.wa * 0.3 + b.hi * 0.3; return 1 + (mass - 1) * 1.1 + (b.sh - 1) * 0.3; }
-function bodyKeyOf(board) { var p = bodyParams(board); return p.legacy ? (board && board.body || 's8') + 'b' + bustKey(board) : 'z' + p.size + p.shape + p.band + 'c' + p.cup + (board.cm ? 'm' + (board.cm.bu || 0) + '_' + (board.cm.wa || 0) + '_' + (board.cm.hi || 0) : '') + (state.chart ? 'k' + state.chart.length + Math.round(state.chart[0][1] + state.chart[state.chart.length - 1][3]) : '') + featSig(board); }
+function bodyKeyOf(board) { var p = bodyParams(board); return p.legacy ? (board && board.body || 's8') + 'b' + bustKey(board) : 'z' + p.size + p.shape + p.band + 'c' + p.cup + (board.cm ? 'm' + (board.cm.bu || 0) + '_' + (board.cm.wa || 0) + '_' + (board.cm.hi || 0) : '') + (state.chart ? 'k' + state.chart.length + Math.round(state.chart[0][1] + state.chart[state.chart.length - 1][3]) : '') + featSig(board) + skinSig(board); }
 function bodyW(b, key) { return key === 'top' ? b.bu * 0.7 + b.wa * 0.3 : key === 'bottom' ? b.hi * 0.7 + b.wa * 0.3 : 1; }
 function bodyScaleAt(b, y) {
   var K = [[150, 1], [165, b.sh], [230, b.bu], [340, b.wa], [440, b.hi], [560, b.hi], [772, 1 + (b.hi - 1) * 0.5]];
@@ -949,7 +959,8 @@ function figTable(t, y) {
   return (2 * u3 - 3 * u2 + 1) * p1[1] + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * p2[1] + (u3 - u2) * m2;
 }
 var LITC = {};
-function litFigure(key, prims, hwAt, b, gHead, adds, bl) {
+function litFigure(key, prims, hwAt, b, gHead, adds, bl, sk) {
+  sk = sk || SKINS.mannequin;
   if (LITC[key]) return LITC[key];
   var S = 0.6, W = 360, H = 486, z = new Float32Array(W * H);
   function put(x, y, v) { if (x >= 0 && x < W && y >= 0 && y < H && v > z[y * W + x]) z[y * W + x] = v; }
@@ -993,7 +1004,7 @@ function litFigure(key, prims, hwAt, b, gHead, adds, bl) {
     var spec = Math.pow(Math.max(0, nz * 0.9 + nx * Lx * 0.3 + ny * Ly * 0.3), 24) * 0.1;
     sh = Math.max(0, Math.min(1.1, sh));
     var rim = Math.pow(1 - nz, 2) * 0.12;
-    d[o] = Math.min(255, 59 + (240 - 59) * sh + spec * 255 + rim * 60); d[o + 1] = Math.min(255, 51 + (238 - 51) * sh + spec * 255 + rim * 50); d[o + 2] = Math.min(255, 80 + (246 - 80) * sh + spec * 255 + rim * 70); d[o + 3] = 255;
+    var sc2 = spec * 255 * sk.sp; d[o] = Math.min(255, sk.lo[0] + (sk.hi[0] - sk.lo[0]) * sh + sc2 + rim * 60); d[o + 1] = Math.min(255, sk.lo[1] + (sk.hi[1] - sk.lo[1]) * sh + sc2 + rim * 50); d[o + 2] = Math.min(255, sk.lo[2] + (sk.hi[2] - sk.lo[2]) * sh + sc2 + rim * 70); d[o + 3] = 255;
   }
   cx.putImageData(im, 0, 0);
   var url = cv.toDataURL('image/jpeg', 0.9); LITC[key] = url; return url;
@@ -1053,8 +1064,8 @@ function figureFor(board) {
     '<radialGradient id="' + id + 'd"><stop offset="0" stop-color="#3B3350" stop-opacity=".16"/><stop offset="1" stop-color="#3B3350" stop-opacity="0"/></radialGradient></defs>';
   var light = '<ellipse cx="282" cy="76" rx="14" ry="20" fill="url(#' + id + 'r)"/><ellipse cx="276" cy="222" rx="30" ry="40" fill="url(#' + id + 'r)"/><ellipse cx="276" cy="410" rx="34" ry="44" fill="url(#' + id + 'r)"/><ellipse cx="270" cy="560" rx="22" ry="70" fill="url(#' + id + 'r)"/><ellipse cx="330" cy="560" rx="22" ry="70" fill="url(#' + id + 'r)" opacity=".5"/>';
   var shade = '<ellipse cx="300" cy="118" rx="24" ry="12" fill="url(#' + id + 'd)"/>';
-  var lit = litFigure(key, prims, hwAt, b, gHead, adds, fv('breast'));
-  var seams = '<g fill="none" stroke="#9C94AE" stroke-width="1.3" stroke-linecap="round" opacity=".55">' + jt + '<path d="M' + r2(300 - 15 * gNeck) + ' 140Q300 150 ' + r2(300 + 15 * gNeck) + ' 140"/></g>';
+  var lit = litFigure(key, prims, hwAt, b, gHead, adds, fv('breast'), skinOf(board));
+  var seams = '<g fill="none" stroke="' + skinOf(board).seam + '" stroke-width="1.3" stroke-linecap="round" opacity=".55">' + jt + '<path d="M' + r2(300 - 15 * gNeck) + ' 140Q300 150 ' + r2(300 + 15 * gNeck) + ' 140"/></g>';
   return defs + '<g class="figure" mask="url(#' + id + 'm)"><image href="' + lit + '" x="0" y="0" width="600" height="810" preserveAspectRatio="none"/>' + seams + '</g>';
 }
 function boardMarkup(placed, board, P) {
@@ -1974,6 +1985,7 @@ document.addEventListener('keydown', function (e) {
 });
 $('#lookName').addEventListener('input', function (e) { state.name = e.target.value; save(); });
 $('#lookName').addEventListener('change', function () { commit(); });
+$('#skinSel').addEventListener('change', function (e) { state.board.skin = e.target.value; commit(); renderBoard(); say(SKINS[e.target.value].n + ' figure.'); });
 $('#figChk').addEventListener('change', function (e) { state.board.figure = e.target.checked; commit(); renderBoard(); });
 function bodyPick(what) {
   var p = bodyParams(state.board), bd = state.board;
@@ -1985,7 +1997,7 @@ function toIn(v) { v = parseFloat(v); if (!(v > 0)) return 0; return state.units
 function fromIn(v) { return state.units === 'cm' ? Math.round(v * 2.54 * 10) / 10 : Math.round(v * 2) / 2; }
 function readBody() { var M = measuresOf(state.board); $('#bodyRead').textContent = bodyOf(state.board).n + ': bust ' + inFmt(M.bu) + ', waist ' + inFmt(M.wa) + ', hip ' + inFmt(M.hi) + '. ' + (state.board.cm ? 'Includes your own numbers.' : (state.chart ? 'From your chart.' : 'From a US misses chart.')); }
 function syncBodySel() {
-  renderFeats();
+  renderFeats(); $('#skinSel').value = SKINS[state.board.skin] ? state.board.skin : 'mannequin';
   var p = bodyParams(state.board); $('#sizeSel').value = String(p.size); $('#shapeSel').value = p.shape; $('#bandSel').value = String(p.band); $('#cupSel').value = String(p.cup); $('#cupSel').disabled = !p.band;
   $('#unitSel').value = state.units === 'cm' ? 'cm' : 'in'; var cm = state.board.cm || {};
   [['#cmBu', 'bu'], ['#cmWa', 'wa'], ['#cmHi', 'hi']].forEach(function (x) { $(x[0]).value = cm[x[1]] ? fromIn(cm[x[1]]) : ''; });

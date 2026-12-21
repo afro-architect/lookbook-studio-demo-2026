@@ -124,3 +124,5 @@ When you place a top or bottom, Lookbook Studio reads where its waist is and pin
 In the Fit card: Fit to figure refits now, Save fit for this size and shape or for every size remembers your numbers for that garment, Forget saved fit removes them, and Auto-fit new garments turns the automatic step on or off. A saved fit wins over the automatic one. Saved fits live in this browser. They are estimates from the garment outline, so a peplum, wrap or flared piece may still need a nudge. Not yet checked on a real phone.
 
 Head size: the head now grows and shrinks with the figure, using the same body mass as the arms and legs, so a larger size no longer has a head that looks too small for its shoulders. The change is modest on purpose, because real heads grow less than torsos.
+
+Skin tone: the figure can be a plain mannequin or one of four skin tones, Light, Medium, Brown and Deep dark, in the Skin tone menu above Shape. The tone is saved with each look. These are four starting points, not a full range, and the lighting is drawn from shapes, so very dark tones show less shading than a photo would. A custom color picker could be added.
