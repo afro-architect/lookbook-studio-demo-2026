@@ -83,8 +83,12 @@ Open `index.html` in a browser. To publish it, serve the file from any static ho
 
 ## Library art
 
-Tops 06T to 26T and bottoms 01B to 26B now come from the Garment Linework Library crops, traced into vector (SVG) art, so the Fitting room and Technical tab use the same shapes as the library. Each traced piece is split into layers, a dark line layer and soft shadow layers over a clear body, so the Fitting room fill color shows true and the lines and shadows stay put. The tracing is approximate because the source crops are small grayscale pictures. Pieces 01T to 05T keep their original linework, and 21T (tabs and belt) is left out. Replace any piece with your own SVG using Upload. Page size defaults now read XS to 4XL.
+Tops 06T to 26T and bottoms 01B to 26B now come from the Garment Linework Library crops, traced into vector (SVG) art, so the Fitting room and Technical tab use the same shapes as the library. Each traced piece is split into layers, a dark line layer and soft shadow layers over a clear body, so the Fitting room fill color shows true and the lines and shadows stay put. The tracing is approximate because the source crops are small grayscale pictures. Pieces 01T to 05T keep their original linework, and 21T (Sculpted trench bodice) is now included. Replace any piece with your own SVG using Upload. Page size defaults now read XS to 4XL.
 
 ### Replace library art
 
 In the Detail library, the Garment art panel lists every top and bottom. Click one to replace its drawing, or use Replace by file name and drop several files named by code, like `07T.svg` or `14B-trouser.png`. PNG, JPG, WebP and SVG all come in as plain RGB. With Keep the lines and clear the fills on, light and gray fills are cleared so the Fitting room fill color changes without touching the linework. Drawings that are mostly dark fill are kept as drawn. Restore brings the original back. Replacements are kept in your browser, so use Save my work to keep them.
+
+### Sorting garments into term cards
+
+In the Detail library, Garment art is sorted by number into Tops, Bottoms and Sleeves. Each piece is already in the term cards that match its name, like Pleats or Wrap, and the cards show those pieces as small pictures with their codes. To move one, tap a drawing to select it, then tap Add here on a card. Or drag a drawing onto a card. Touch screens need a short press before the drag starts, so scrolling still works. The small x on a picture takes it out of that card. Hover or long press shows the code, name and terms.
