@@ -129,7 +129,8 @@ h1.app-title{margin:0;font-size:26px;line-height:1.15;letter-spacing:-.01em}
 .pad-h{width:48px;height:48px;border-radius:50%}
 #board .piece.is-sel,#board .sel-h{touch-action:none}
 #board{display:block;height:min(80vh,860px);width:auto;max-width:100%;aspect-ratio:3/4;background:#fff;border-radius:3px;box-shadow:0 2px 0 rgba(0,0,0,.25);touch-action:pan-y;user-select:none;-webkit-user-select:none}
-@media (max-width:860px){#board{width:100%;height:auto}.mat{padding:14px}}
+@media (max-width:860px){#board{width:min(100%,54vh);height:auto;display:block;margin:0 auto}.mat{padding:14px}}
+@media (min-width:600px) and (max-width:1180px){.app{zoom:.85}.mode-fitting #inspector{zoom:.85}}
 #board .piece{cursor:move;outline:none}
 
 #board .piece:focus-visible .sel-ring{display:block}
