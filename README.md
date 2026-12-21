@@ -17,28 +17,32 @@ Most garment drawings assume one body. Lookbook Studio starts from the opposite 
 
 Lookbook Studio is inspired by *Survival of the Thickest*, the Netflix comedy co-created by Michelle Buteau and Danielle Sanchez-Witzel, in which Buteau stars as a size-inclusive stylist. The series is based on Buteau's 2020 essay collection of the same name. This tool is an independent project and is not affiliated with or endorsed by the creators, Netflix or the publisher.
 
-## The five spaces
+## The working spaces
+
+Five are working now. Fit check is third in the bar and still greyed out.
 
 1. **Lookbook.** Lay out pages from panels. Drop pictures and words into panels, size them, link pages together, and preview the buttons.
 2. **Garment planner.** Questions about who the garment is for, where they will wear it, and what they will do in it, checked against the pieces in the look.
 3. **Detail library.** Reference pictures for each garment detail (peplum, godet and so on). Name a file after the detail and it sorts under that term.
-4. **Technical.** Makes a technical page for one garment: front and back flats, pattern pieces, a cutting guide, assembly steps and notes, linked back to the cover.
-5. **Fitting room.** Put pieces on the figure, change color and size, and save looks.
+4. **Fitting room.** Put pieces on the figure, change color and size, and save looks.
+5. **Technical.** Makes a technical page for one garment: front and back flats, pattern pieces, a cutting guide, assembly steps and notes, linked back to the cover.
 
 Your work stays in your browser. Use Save my work to download it as a file and Open my work to load it again.
 
 ## Planned: fit check
 
-A fit-check toggle is planned. It would work like the Comic Classifier tool in the portfolio: a model running in the browser looks at the camera or a photo and reacts to what it sees, and nothing leaves the device.
+Fit check is the third toggle in the bar. It is greyed out and marked Coming soon.
 
-The aim is to help a wearer or designer see how a design sits on bodies of many sizes and shapes, without a single "standard" body as the reference.
+It is meant to correlate two things: what you wrote in the Garment planner (who the garment is for, where it is worn, what the wearer will do in it, and which details do which job), and how the tool reads the garment's details. When the two disagree, for example a detail the tool tags as a peplum that your notes treat as something else, Fit check would nudge you to look again. It never changes your work on its own.
+
+It would work like the Comic Classifier tool in the portfolio: a model running in the browser, with nothing leaving the device. The aim is to help a wearer or designer see how a design sits on bodies of many sizes and shapes, without a single "standard" body as the reference.
 
 The order of work is:
 
-1. **Preload vectors first.** Build a set of body and garment vectors that the fit check can compare against. This comes before any camera work.
-2. **Then the fit check.** Add the toggle on top of that preloaded set.
+1. **Preload vectors first.** Build a set of body and garment vectors that Fit check can compare against. This comes before any camera or model work.
+2. **Then turn Fit check on.** Add the checks on top of that preloaded set.
 
-This is a plan, not a feature. The details of what the fit check compares and what it reports are still to be decided.
+This is a plan, not a feature. What the checks compare in detail, and how a nudge reads, are still to be decided.
 
 ## Garment library and linework
 

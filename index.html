@@ -221,6 +221,7 @@ textarea:focus{border-color:var(--blue);outline:none}
 @media (max-width:860px){.lb-scroll{height:auto;min-height:0;overflow:visible}}
 #lbPage [data-panel]{cursor:pointer;outline:2px dashed transparent;outline-offset:-2px}
 #lbPage:not(.preview) [data-panel]:hover{outline-color:rgba(47,111,181,.5)}
+.mode.soon{opacity:.55;cursor:not-allowed}.mode .soon-tag{display:block;width:max-content;margin:3px auto 0}.soon-tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border:1.5px dashed currentColor;border-radius:999px;padding:1px 7px;margin-left:2px}
 #aiBtn{margin-top:4px}
 #aiDlg{max-width:min(680px,calc(100vw - 24px));width:100%;box-sizing:border-box;border:2px solid var(--line);border-radius:16px;background:var(--paper);color:inherit;padding:18px;max-height:calc(100vh - 24px);overflow:auto}
 #aiDlg::backdrop{background:rgba(20,20,24,.55)}
@@ -304,9 +305,10 @@ textarea:focus{border-color:var(--blue);outline:none}
     <div class="modes" id="modeSwitch" role="tablist" aria-label="What are you doing?">
       <button class="mode" role="tab" data-mode="lookbook" aria-selected="true">Lookbook</button>
       <button class="mode" role="tab" data-mode="planner" aria-selected="false">Garment planner</button>
+      <button class="mode soon" role="tab" data-mode="fitcheck" aria-selected="false" aria-disabled="true" disabled title="Coming soon: checks that your garment planner notes and the tool&rsquo;s reading of each clothing detail agree, and nudges you when one looks misclassified">Fit check <span class="soon-tag">Coming soon</span></button>
       <button class="mode" role="tab" data-mode="library" aria-selected="false">Detail library</button>
-      <button class="mode" role="tab" data-mode="technical" aria-selected="false">Technical</button>
       <button class="mode" role="tab" data-mode="fitting" aria-selected="false">Fitting room</button>
+      <button class="mode" role="tab" data-mode="technical" aria-selected="false">Technical</button>
     </div>
     <div class="undo-row"><button class="btn quiet" id="undoBtn" title="Undo (Ctrl+Z)" disabled>&#x21B6; Undo</button><button class="btn quiet" id="redoBtn" title="Redo (Ctrl+Shift+Z)" disabled>Redo &#x21B7;</button></div>
     <div id="lbSide" style="display:flex;flex-direction:column;gap:12px">
@@ -1408,7 +1410,7 @@ function setMode(m, quiet) {
   if (m === 'fitting') { renderTabs(); renderTray(); renderBoard(); renderInspector(); renderLooks(); }
   if (!quiet) say(m === 'lookbook' ? 'Lookbook. Drop looks and words into panels, and link your pages.' : m === 'planner' ? 'Garment planner. Answer the questions about who the garment is for.' : m === 'library' ? 'Detail library. Upload and sort reference pictures for each garment detail.' : m === 'technical' ? 'Technical. Make a technical page for one garment: flats, pattern pieces, and assembly steps.' : 'Fitting room. Put pieces on the figure and save looks.');
 }
-$('#modeSwitch').addEventListener('click', function (e) { var b = e.target.closest('.mode'); if (b) setMode(b.dataset.mode); });
+$('#modeSwitch').addEventListener('click', function (e) { var b = e.target.closest('.mode'); if (b && !b.disabled) setMode(b.dataset.mode); });
 $('#aiBtn').addEventListener('click', function () { var d = $('#aiDlg'); if (d.showModal) d.showModal(); else d.setAttribute('open', ''); });
 $('#undoBtn').addEventListener('click', undo); $('#redoBtn').addEventListener('click', redo);
 document.addEventListener('keydown', function (e) {
