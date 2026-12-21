@@ -820,7 +820,13 @@ function warpPath(d, b) { return d.replace(/(-?\d+(?:\.\d+)?)[ ,](-?\d+(?:\.\d+)
 var FIG_TORSO = [[148, 26], [156, 56], [168, 80], [186, 86], [212, 80], [240, 70], [270, 58], [300, 52], [340, 49], [370, 54], [400, 66], [430, 76], [470, 78], [500, 72]];
 var FIG_ARM = [[222, 170, 17], [214, 214, 14], [208, 262, 13], [203, 312, 12], [198, 362, 10.5], [194, 410, 9], [192, 440, 8]];
 var FIG_LEG = [[262, 470, 38], [261, 520, 34], [259, 580, 28], [258, 640, 22], [262, 700, 18], [265, 750, 16], [266, 776, 15]];
-function figTable(t, y) { if (y <= t[0][0]) return t[0][1]; for (var i = 1; i < t.length; i++) if (y <= t[i][0]) { var a = t[i - 1], c = t[i], u = (y - a[0]) / (c[0] - a[0]); return a[1] + (c[1] - a[1]) * u; } return t[t.length - 1][1]; }
+function figTable(t, y) {
+  if (y <= t[0][0]) return t[0][1]; var n = t.length; if (y >= t[n - 1][0]) return t[n - 1][1];
+  var i = 1; while (y > t[i][0]) i++;
+  var p0 = t[Math.max(0, i - 2)], p1 = t[i - 1], p2 = t[i], p3 = t[Math.min(n - 1, i + 1)], u = (y - p1[0]) / (p2[0] - p1[0]);
+  var m1 = (p2[1] - p0[1]) / (p2[0] - p0[0]) * (p2[0] - p1[0]), m2 = (p3[1] - p1[1]) / (p3[0] - p1[0]) * (p2[0] - p1[0]), u2 = u * u, u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * p1[1] + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * p2[1] + (u3 - u2) * m2;
+}
 function figureFor(board) {
   var b = bodyOf(board), key = (board && board.body) || 's8', id = 'fg' + key.replace(/\W/g, '');
   function sc(y) { return bodyScaleAt(b, y); }
@@ -829,7 +835,7 @@ function figureFor(board) {
   function sweep(pts, m) {
     var out = '';
     for (var k = 1; k < pts.length; k++) {
-      var a = pts[k - 1], c = pts[k], n = Math.max(2, Math.round(Math.hypot(c[0] - a[0], c[1] - a[1]) / 5));
+      var a = pts[k - 1], c = pts[k], n = Math.max(2, Math.round(Math.hypot(c[0] - a[0], c[1] - a[1]) / 2));
       for (var q = 0; q <= n; q++) {
         var u = q / n, x = a[0] + (c[0] - a[0]) * u, y = a[1] + (c[1] - a[1]) * u, r = a[2] + (c[2] - a[2]) * u, s = sc(y), cx = 300 + m * (x - 300) * s;
         out += E(cx, y, r * (1 + (s - 1) * 0.5), r);
@@ -837,9 +843,10 @@ function figureFor(board) {
     }
     return out;
   }
-  var slices = '';
-  for (var y = 148; y <= 500; y += 2) slices += E(300, y, figTable(FIG_TORSO, y) * (y < 160 ? 1 : sc(y)), 4);
-  var union = E(300, 84, 24, 30) + E(300, 100, 19, 25) + E(300, 128, 11, 16) + slices + side(function (m) { return sweep(FIG_ARM, m) + E(300 + m * (FIG_ARM[6][0] - 300) * sc(446), 452, 8, 13) + sweep(FIG_LEG, m) + E(300 + m * (266 - 300) * sc(776) - m * 4, 790, 24, 9); });
+  var L = [], R = [];
+  for (var y = 148; y <= 500; y += 2) { var hw = figTable(FIG_TORSO, y) * (y < 160 ? 1 : sc(y)); L.push(r2(300 - hw) + ' ' + y); R.unshift(r2(300 + hw) + ' ' + y); }
+  var slices = '<path d="M' + L.join('L') + 'L' + R.join('L') + 'Z"/>';
+  var union = E(300, 84, 24, 30) + E(300, 98, 20, 26) + sweep([[300, 104, 10.5], [300, 124, 10.5], [300, 142, 13], [300, 154, 20]], 1) + slices + side(function (m) { return sweep(FIG_ARM, m) + E(300 + m * (FIG_ARM[6][0] - 300) * sc(446), 452, 8, 13) + sweep(FIG_LEG, m) + E(300 + m * (266 - 300) * sc(776) - m * 4, 790, 24, 9); });
   var cut = '<rect x="298.4" y="520" width="3.2" height="290" fill="#000"/>' ;
   var defs = '<defs><mask id="' + id + 'm" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="810"><g fill="#fff">' + union + '</g>' + cut + '</mask>' +
     '<linearGradient id="' + id + 'h" gradientUnits="userSpaceOnUse" x1="130" y1="0" x2="470" y2="0"><stop offset="0" stop-color="#3B3350" stop-opacity=".34"/><stop offset=".26" stop-color="#3B3350" stop-opacity=".05"/><stop offset=".44" stop-color="#fff" stop-opacity=".3"/><stop offset=".6" stop-color="#3B3350" stop-opacity=".04"/><stop offset="1" stop-color="#3B3350" stop-opacity=".34"/></linearGradient>' +
