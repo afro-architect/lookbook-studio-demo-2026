@@ -1067,7 +1067,7 @@ function place(pid, pt) {
     var prev = P[c], prevP = prev && pieceById(prev.id);
     P[c] = {id:pid, st:prev ? JSON.parse(JSON.stringify(prev.st)) : defSt(), s:1, dx:0, dy:0};
     selected = c;
-    msg = prevP && prevP.id !== pid ? p.code + ' replaced ' + prevP.code + '. Its color carried over. Ctrl+Z puts it back.' : catOf(c).one + ' added: ' + p.name + '.';
+    msg = prevP && prevP.id !== pid ? p.code + ' replaced ' + prevP.code + '. Its color carried over. Tap Undo to put it back.' : catOf(c).one + ' added: ' + p.name + '.';
   }
   commit(); renderAll(); say(msg + (mode !== 'fitting' ? ' It\u2019s on the figure in the Fitting room.' : ''));
 }
@@ -1646,7 +1646,7 @@ $('#bustSel').addEventListener('change', function (e) { state.board.bust = +e.ta
 $('#bodySel').addEventListener('change', function (e) { state.board.body = e.target.value; commit(); renderBoard(); say('Body type: ' + bodyOf(state.board).n + '. Pieces scale to match. Fine-tune with Width and Height.'); });
 $('#tuckChk').addEventListener('change', function (e) { state.board.tuck = e.target.checked; commit(); renderBoard(); say(e.target.checked ? 'Top tucked in.' : 'Top over the bottom.'); });
 $('#clearBtn').addEventListener('click', function () {
-  state.placed = {top:null, bottom:null, sleeve:null, details:[]}; state.lookId = null; selected = null; commit(); renderAll(); say('Figure cleared. Ctrl+Z brings it back.');
+  state.placed = {top:null, bottom:null, sleeve:null, details:[]}; state.lookId = null; selected = null; commit(); renderAll(); say('Figure cleared. Tap Undo to bring it back.');
 });
 
 /* ---------- files ---------- */
@@ -2511,7 +2511,7 @@ function tcDropPage(id) {
   dead.forEach(function (i) { detachWord(i); }); lb.words = lb.words.filter(function (w) { return dead.indexOf(w.id) < 0; });
   lb.pages = lb.pages.filter(function (p) { return p.id !== id; });
   if (lb.cur === id) lb.cur = lb.pages[0].id; lbSel = null; commit(); renderLb();
-  say(pg.name + ' removed, with the cover buttons that linked to it. Ctrl+Z brings it back.');
+  say(pg.name + ' removed, with the cover buttons that linked to it. Tap Undo to bring it back.');
 }
 function renderTcPages() {
   var box = $('#tcPages'), list = wkTechPages(); box.innerHTML = ''; $('#tcPagesBox').hidden = !list.length;
@@ -2701,7 +2701,7 @@ $('#lbInspector').addEventListener('click', function (e) {
     else if (d.lbAct === 'up' && f.i > 0) { pg.panels.splice(f.i, 1); pg.panels.splice(f.i - 1, 0, pn); }
     else if (d.lbAct === 'down' && f.i < pg.panels.length - 1) { pg.panels.splice(f.i, 1); pg.panels.splice(f.i + 1, 0, pn); }
     else if (d.lbAct === 'dup') { var cp = JSON.parse(JSON.stringify(pn)); cp.id = lbUid('pn'); delete cp.role; cp.words = pn.words.map(function (id) { var w0 = wordById(id), c = JSON.parse(JSON.stringify(w0)); c.id = lbUid('w'); lb.words.push(c); return c.id; }); pg.panels.splice(f.i + 1, 0, cp); lbSel = {t:'panel', id:cp.id}; say('Panel duplicated.'); }
-    else if (d.lbAct === 'delPanel') { pg.panels.splice(f.i, 1); lbSel = null; say('Panel deleted. Its words wait in Words. Ctrl+Z brings it back.'); }
+    else if (d.lbAct === 'delPanel') { pg.panels.splice(f.i, 1); lbSel = null; say('Panel deleted. Its words wait in Words. Tap Undo to bring it back.'); }
     else if (d.lbAct === 'deselect') { lbSel = null; renderLb(); return; }
     else return;
     commit(); renderLb(); return;
@@ -2711,7 +2711,7 @@ $('#lbInspector').addEventListener('click', function (e) {
   else if (d.lbAct === 'addPanel') { var np = PN({w:6}); pg.panels.push(np); lbSel = {t:'panel', id:np.id}; say('Panel added at the bottom of the page.'); }
   else if (d.lbAct === 'pgLeft' && pi > 0) { lb.pages.splice(pi, 1); lb.pages.splice(pi - 1, 0, pg); }
   else if (d.lbAct === 'pgRight' && pi < lb.pages.length - 1) { lb.pages.splice(pi, 1); lb.pages.splice(pi + 1, 0, pg); }
-  else if (d.lbAct === 'pgDel') { if (lb.pages.length < 2) { say('A lookbook needs at least one page.'); return; } lb.pages.splice(pi, 1); lb.cur = lb.pages[Math.max(0, pi - 1)].id; say(pg.name + ' deleted. Ctrl+Z brings it back.'); }
+  else if (d.lbAct === 'pgDel') { if (lb.pages.length < 2) { say('A lookbook needs at least one page.'); return; } lb.pages.splice(pi, 1); lb.cur = lb.pages[Math.max(0, pi - 1)].id; say(pg.name + ' deleted. Tap Undo to bring it back.'); }
   else return;
   commit(); renderLb();
 });
