@@ -1632,6 +1632,7 @@ var LB_CSS = '.lb-page{container-type:inline-size;display:grid;grid-template-col
 '.lbp-pics img{display:block;width:100%;height:var(--ih);object-fit:contain}' +
 '.lbp-pics:not(.n1) img{height:calc(var(--ph) * .4);background:rgba(255,255,255,.55);border-radius:4px}' +
 '.fit-cover .lbp-pics img{object-fit:cover}' +
+'.fit-natural .lbp-pics img{height:auto!important;max-width:100%}' +
 '.lbp-pics figcaption{font-size:12.5px;line-height:1.3;padding:5px 2px 0;opacity:.85}' +
 '.lbp-words{padding:20px 24px;display:flex;flex-direction:column;gap:12px;min-width:0}' +
 '.lay-stack .lbp-pics,.lay-top .lbp-pics{padding:14px 14px 0}.lay-top .lbp-pics{padding:0 14px 14px}' +
@@ -1697,6 +1698,9 @@ function refSrc(r) {
   if (t[0] === 'piece') { var p = pieceById(t[1]); return p ? pieceSrc(p) : null; }
   if (t[0] === 'key') return keySrc(t[1]);
   if (t[0] === 'cut') return cutSrc(t[1]);
+  if (t[0] === 'ccut') return colCutSrc(t[1]);
+  if (t[0] === 'flats') return flatsSrc(t[1]);
+  if (t[0] === 'steps') return stepsSrc(t[1]);
   if (t[0] === 'asm') return asmSrc(t[1]);
   var m = MEDIA[t[1]]; return m ? m.src : null;
 }
@@ -1706,6 +1710,9 @@ function refName(r) {
   if (t[0] === 'piece') { var p = pieceById(t[1]); return p ? p.code + ' ' + p.name : 'Piece'; }
   if (t[0] === 'key') return 'Annotation key';
   if (t[0] === 'cut') return 'Cutting layout';
+  if (t[0] === 'ccut') return 'Pattern pieces and cutting guide';
+  if (t[0] === 'flats') return 'Technical flats';
+  if (t[0] === 'steps') return 'Sewing assembly steps';
   if (t[0] === 'asm') return 'Assembly sequence';
   var m = MEDIA[t[1]]; return m ? (m.kind === 'det' ? m.term : m.name) : 'Picture';
 }
@@ -2167,25 +2174,98 @@ function techTerms(src, off) {
   return Object.keys(t).filter(function (g) { return (off || []).indexOf(g) < 0; }).sort(function (a, b) { return tNote(a).s - tNote(b).s || a.localeCompare(b); }).map(function (g) { return {term:g, why:t[g], gen:!!tNote(g).gen}; });
 }
 function techSig(src, off) { return JSON.stringify([src.kind === 'look' ? src.id : 'fig', techPieces(src).map(function (p) { return p.id; }), techTerms(src, off).map(function (x) { return x.term; })]); }
-function techAutoPanels(lb, src, off, name) {
-  var pcs = techPieces(src), terms = techTerms(src, off), out = [];
+function wrapTxt(t, n) { var out = [], line = ''; String(t).split(/\s+/).forEach(function (w) { if ((line + ' ' + w).trim().length > n) { out.push(line); line = w; } else line = (line + ' ' + w).trim(); }); if (line) out.push(line); return out; }
+function ttx(x, y, lines, size, weight, anchor, gap) { return lines.map(function (l, i) { return '<text x="' + x + '" y="' + (y + i * (gap || size + 3)) + '" font-size="' + size + '" font-weight="' + (weight || 400) + '" text-anchor="' + (anchor || 'start') + '" fill="#1C1C20">' + esc(l) + '</text>'; }).join(''); }
+function colHead(n, t) { return '<text x="0" y="22" font-size="15" font-weight="700" fill="#1C1C20">' + n + ' | ' + esc(t) + '</text><path d="M0 32 H400" stroke="#1C1C20" stroke-width="1"/>'; }
+/* Column 1: pattern pieces and cutting guide */
+function colCutSrc(spec) {
+  var ids = String(spec || '').split('+').filter(Boolean), cw = 186, ch = 150, gx = 28, y0 = 50, rows = Math.max(1, Math.ceil(ids.length / 2)), o = colHead('01', 'PATTERN PIECES AND CUTTING GUIDE');
+  for (var i = 0; i < Math.max(2, ids.length); i++) {
+    var c = i % 2, r = Math.floor(i / 2), x = 4 + c * (cw + gx), y = y0 + r * (ch + 62), p = ids[i] ? pieceById(ids[i]) : null;
+    o += '<rect x="' + x + '" y="' + y + '" width="' + cw + '" height="' + ch + '" rx="8" fill="' + (p ? '#E9E9EE' : '#fff') + '" stroke="#1C1C20" stroke-width="' + (p ? 2.4 : 1.2) + '"' + (p ? '' : ' stroke-dasharray="6 4"') + '/>';
+    o += '<rect x="' + (x + 5) + '" y="' + (y + 5) + '" width="' + (cw - 10) + '" height="' + (ch - 10) + '" rx="5" fill="none" stroke="#1C1C20" stroke-width="1" stroke-dasharray="5 4"/>';
+    if (p) {
+      o += slotImg(pieceSrc(p), x + 22, y + 10, cw - 44, ch - 40);
+      o += '<path d="M' + (x + 14) + ' ' + (y + ch - 16) + ' H' + (x + cw - 14) + '" stroke="#1C1C20" stroke-width="1.5"/><path d="M' + (x + 8) + ' ' + (y + ch - 16) + ' l9 -4 v8 z M' + (x + cw - 8) + ' ' + (y + ch - 16) + ' l-9 -4 v8 z" fill="#1C1C20"/>';
+      o += ttx(x + cw / 2, y + ch + 16, wrapTxt((p.code + ' ' + p.name).toUpperCase(), 26).slice(0, 2), 11, 700, 'middle', 13);
+      o += '<text x="' + (x + cw / 2) + '" y="' + (y + ch + 44) + '" font-size="10" text-anchor="middle" fill="#3A3A42">CUT ___  ON FOLD / SINGLE</text>';
+    } else o += '<text x="' + (x + cw / 2) + '" y="' + (y + ch / 2 + 4) + '" text-anchor="middle" font-size="11" fill="#6A6A72">piece slot</text>';
+  }
+  var H = y0 + rows * (ch + 62) + 30;
+  o += '<g transform="translate(4 ' + (H - 24) + ')"><path d="M0 8 H34" stroke="#1C1C20" stroke-width="2.4"/><text x="40" y="12" font-size="10">cutting line</text><path d="M110 8 H144" stroke="#1C1C20" stroke-width="1.4" stroke-dasharray="5 4"/><text x="150" y="12" font-size="10">seam allowance</text><path d="M250 8 H284" stroke="#1C1C20" stroke-width="1.5"/><path d="M244 8 l8 -4 v8 z M290 8 l-8 -4 v8 z" fill="#1C1C20"/><text x="296" y="12" font-size="10">grainline</text></g>';
+  return svgURL(400, H, o);
+}
+/* Column 2: technical flats with leader-line callouts */
+var TY = {1:.32, 2:.40, 3:.10, 4:.47, 5:.86};
+function flatsSrc(spec) {
+  var pr = String(spec || '').split('/'), kind = decodeURIComponent(pr[0] || 'fig'), ids = (pr[1] || '').split('+').filter(Boolean), terms = (pr[2] || '').split('|').filter(Boolean).map(decodeURIComponent).slice(0, 8);
+  var o = colHead('02', 'TECHNICAL FLATS'), fx = 90, fw = 220, fh = 400, fy = 60;
+  var front = kind !== 'fig' && kind !== '' ? refSrc('look:' + kind) : null;
+  o += '<rect x="' + fx + '" y="' + fy + '" width="' + fw + '" height="' + fh + '" rx="8" fill="#F4F4F7" stroke="#C8C8D0"/>';
+  if (front) o += slotImg(front, fx, fy, fw, fh);
+  else { var ps = ids.map(pieceById).filter(Boolean).slice(0, 2); ps.forEach(function (p, i) { o += slotImg(pieceSrc(p), fx + 6, fy + 6 + i * (fh / 2), fw - 12, fh / 2 - 12); }); if (!ps.length) o += '<text x="' + (fx + fw / 2) + '" y="' + (fy + fh / 2) + '" text-anchor="middle" font-size="11" fill="#6A6A72">front flat slot</text>'; }
+  var sides = {L:[], R:[]};
+  terms.forEach(function (t, i) { sides[i % 2 === 0 ? 'L' : 'R'].push({t:t, i:i, ty:fy + fh * TY[tNote(t).s]}); });
+  ['L', 'R'].forEach(function (sd) {
+    var left = sd === 'L', arr = sides[sd].sort(function (a, b) { return a.ty - b.ty; }), prev = fy - 20;
+    arr.forEach(function (it) {
+      var ly = Math.max(it.ty, prev + 40); prev = ly; it.ly = ly;
+    });
+    var over = prev - (fy + fh + 6); if (over > 0) arr.forEach(function (it) { it.ly -= over; });
+    arr.forEach(function (it, k) {
+      var px = fx + fw / 2 + (left ? -30 : 30) + (k % 2) * (left ? -10 : 10), lx = left ? 84 : 316, tx = left ? 4 : 396;
+      o += '<path d="M' + lx + ' ' + it.ly + ' L' + px + ' ' + it.ty + '" stroke="#1C1C20" stroke-width="1"/><circle cx="' + px + '" cy="' + it.ty + '" r="2.8" fill="#1C1C20"/>';
+      var ls = wrapTxt((it.i + 1) + '  ' + it.t.toUpperCase(), 14).slice(0, 3);
+      o += ttx(tx, it.ly - 4 - (ls.length - 1) * 5, ls, 9.5, 700, left ? 'start' : 'end', 11);
+    });
+  });
+  o += '<text x="' + (fx + fw / 2) + '" y="' + (fy + fh + 22) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#1C1C20">FRONT VIEW</text>';
+  var by = fy + fh + 44;
+  o += '<rect x="' + fx + '" y="' + by + '" width="' + fw + '" height="' + fh + '" rx="8" fill="#fff" stroke="#9A9AA2" stroke-dasharray="6 4"/><text x="' + (fx + fw / 2) + '" y="' + (by + fh / 2) + '" text-anchor="middle" font-size="11" fill="#6A6A72">back flat slot</text>';
+  o += '<text x="' + (fx + fw / 2) + '" y="' + (by + fh + 22) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#1C1C20">BACK VIEW</text>';
+  return svgURL(400, by + fh + 36, o);
+}
+/* Column 3: sewing assembly steps */
+var STG = {1:'PREPARE AND SHAPE', 2:'JOIN THE BODY', 3:'NECKLINE AND SLEEVES', 4:'WAIST AND CLOSURES', 5:'LEGS, HEMS AND FINISH'};
+function stepsSrc(spec) {
+  var terms = String(spec || '').split('|').filter(Boolean).map(decodeURIComponent), by = {1:[], 2:[], 3:[], 4:[], 5:[]};
+  terms.forEach(function (t) { by[tNote(t).s].push(t); });
+  var steps = [{t:'CUT AND MARK', x:'Cut every piece and transfer all marks: notches, dots, dart points and grainlines.', im:null}];
+  [1, 2, 3, 4, 5].forEach(function (k) { if (by[k].length) { var im = null; by[k].forEach(function (t) { if (!im) Object.keys(MEDIA).forEach(function (m) { if (!im && MEDIA[m].kind === 'det' && MEDIA[m].term === t) im = MEDIA[m].src; }); }); steps.push({t:STG[k], x:by[k].map(function (t) { return t + ': ' + tNote(t).a; }).join(' '), im:im}); } });
+  steps.push({t:'PRESS AND TRY ON', x:'Press every seam, finish the hems and edges, and try on.', im:null});
+  var o = colHead('03', 'SEWING ASSEMBLY STEPS'), y = 48;
+  steps.forEach(function (st, i) {
+    o += '<circle cx="14" cy="' + (y + 14) + '" r="12" fill="#1C1C20"/><text x="14" y="' + (y + 19) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">' + (i + 1) + '</text>';
+    o += '<rect x="44" y="' + y + '" width="350" height="140" rx="8" fill="#F4F4F7" stroke="' + (st.im ? '#C8C8D0' : '#9A9AA2') + '"' + (st.im ? '' : ' stroke-dasharray="6 4"') + '/>';
+    o += st.im ? slotImg(st.im, 48, y + 4, 342, 132) : '<text x="219" y="' + (y + 74) + '" text-anchor="middle" font-size="11" fill="#6A6A72">picture slot</text>';
+    var tl = wrapTxt((i + 1) + '. ' + st.t, 40), xl = wrapTxt(st.x, 60).slice(0, 7);
+    o += ttx(44, y + 162, tl, 12.5, 700, 'start', 15) + ttx(44, y + 162 + 16 * tl.length, xl, 10.5, 400, 'start', 13);
+    y += 162 + 16 * tl.length + 13 * xl.length + 22;
+  });
+  return svgURL(400, y, o);
+}
+function fabricLine(terms, fab) {
+  if (fab) return fab;
+  var t = terms.join(' ');
+  if (/Origami|Structured|Tailored|Bustier|Peplum/.test(t)) return 'structured wool crepe, heavy silk mikado, or cotton gabardine';
+  if (/Drape|Gathered|Halter|Wrap|Harem|Maxi/.test(t)) return 'soft crepe, silk wool, or a linen blend with medium drape';
+  return 'a medium-weight woven with a little drape';
+}
+function techAutoPanels(lb, src, off, name, fab) {
+  var pcs = techPieces(src), terms = techTerms(src, off), out = [], tn = terms.map(function (x) { return x.term; });
   var marks = []; terms.forEach(function (x) { tNote(x.term).m.forEach(function (k) { if (marks.indexOf(k) < 0) marks.push(k); }); });
-  var pp = PN({w:6, h:'xl', bg:'#E4EAF1', layout:'top'}); pp.auto = 'tech';
-  var pl = pcs.length ? pcs.map(function (p) { return p.code + ' ' + p.name; }).join('\n') : 'No pieces yet. Put pieces on the figure in the Fitting room.';
-  var pd = terms.length ? terms.map(function (x, i) { return 'Callout ' + (i + 1) + ', ' + x.term + ': ' + tNote(x.term).p + (x.gen ? ' (needs your note)' : ''); }).join('\n') : 'No details selected yet. Pick pieces in the Fitting room or tick details in the Garment planner.';
-  pp.words = [W(lb, 's', 'Pattern pieces and callouts'), W(lb, 'ul', pl), W(lb, 'ul', pd), W(lb, 'p', 'Each callout number matches a numbered circle on the flat or pattern piece.', {size:'s'})];
-  var as = PN({w:6, h:'xl', bg:'#E4EAF1', layout:'top'}); as.auto = 'tech';
-  var steps = ['Step 1: Cut the pieces, and transfer every mark: notches, dots, dart points and grainlines.'];
-  terms.forEach(function (x, i) { steps.push('Step ' + (i + 2) + ' (callout ' + (i + 1) + '): ' + x.term + '. ' + tNote(x.term).a + (x.gen ? ' (needs your note)' : '')); });
-  steps.push('Step ' + (terms.length + 2) + ': Press every seam, finish the hems and edges, and try on.');
-  as.words = [W(lb, 's', 'Assembly steps'), W(lb, 'ul', steps.join('\n')), W(lb, 'p', 'Steps follow a usual order: shape the pieces, join the body, add necks and sleeves, then waist and closures, then legs and hems.', {size:'s'})];
-  var ky = PN({w:12, h:'xl', layout:'top'}); ky.auto = 'tech'; ky.imgs = ['key:' + marks.join('+')];
-  ky.words = [W(lb, 's', 'Annotation key'), W(lb, 'p', 'Marks vary between pattern companies. This key says what each mark means on this page.', {size:'s'})];
-  var ct = PN({w:12, h:'xl', layout:'top'}); ct.auto = 'tech'; ct.imgs = ['cut:' + pcs.slice(0, 6).map(function (p) { return p.id; }).join('+')];
-  ct.words = [W(lb, 's', 'Pattern piecing and cutting'), W(lb, 'p', 'Your pieces from the Fitting room are placed on the fabric. Fill in how many of each to cut, and whether it goes on the fold.', {size:'s'})];
-  var am = PN({w:12, h:'xl', layout:'top'}); am.auto = 'tech'; am.imgs = ['asm:' + terms.map(function (x) { return x.term; }).join('|')];
-  am.words = [W(lb, 's', 'Assembly diagram'), W(lb, 'p', 'The steps above, grouped in sewing order. Detail pictures come from your Detail library.', {size:'s'})];
-  out.push(pp, ct, as, am, ky);
+  function col(ref) { var p = PN({w:4, h:'s', fit:'natural', layout:'top', bg:'#FFFFFF'}); p.auto = 'tech'; p.imgs = [ref]; return p; }
+  var kind = src.kind === 'look' ? src.id : 'fig';
+  out.push(col('ccut:' + pcs.slice(0, 6).map(function (p) { return p.id; }).join('+')));
+  out.push(col('flats:' + [encodeURIComponent(kind), pcs.slice(0, 2).map(function (p) { return p.id; }).join('+'), tn.slice(0, 8).map(encodeURIComponent).join('|')].join('/')));
+  out.push(col('steps:' + tn.map(encodeURIComponent).join('|')));
+  var fb = PN({w:6, h:'s', bg:'#F4F4F7', layout:'words'}); fb.auto = 'tech';
+  fb.words = [W(lb, 's', 'Fabric recommendation'), W(lb, 'p', 'Suggested: ' + fabricLine(tn, fab) + '. Seam allowances of 1.5 cm (5/8 in) included. Change this to match your pattern.', {size:'s'})];
+  var ky = PN({w:6, h:'l', fit:'natural', layout:'top'}); ky.auto = 'tech'; ky.imgs = ['key:' + marks.join('+')];
+  out.push(fb, ky);
+  var nt = PN({w:12, h:'s', layout:'words', bg:'#FFFFFF'}); nt.auto = 'tech';
+  nt.words = [W(lb, 's', 'Pattern and assembly notes by callout'), W(lb, 'ul', terms.length ? terms.map(function (x, i) { var n = tNote(x.term); return (i + 1) + '. ' + x.term + '. Pattern: ' + n.p + ' Assembly: ' + n.a + (x.gen ? ' (needs your note)' : ''); }).join('\n') : 'No details selected yet. Pick pieces in the Fitting room or tick details in the Garment planner.'), W(lb, 'p', 'Pieces: ' + (pcs.length ? pcs.map(function (p) { return p.code + ' ' + p.name; }).join(', ') : 'none yet') + '. Leader-line positions on the flat are approximate. Check them against your own flat.', {size:'s'})];
+  out.push(nt);
   var refs = []; terms.forEach(function (x) { Object.keys(MEDIA).forEach(function (k) { if (MEDIA[k].kind === 'det' && MEDIA[k].term === x.term && refs.length < 6) refs.push('det:' + k); }); });
   if (refs.length) { var rf = PN({w:12, h:'l', layout:'top'}); rf.auto = 'tech'; rf.imgs = refs; rf.words = [W(lb, 's', 'Detail references'), W(lb, 'p', 'Pictures from your Detail library for the details above.', {size:'s'})]; out.push(rf); }
   return out;
@@ -2206,16 +2286,14 @@ function makeTechFromSel() {
   var lb = lbState(), cover = lb.pages[0];
   var pg = {id:lbUid('pg'), name:'Technical: ' + name, bg:'#FFFFFF', fontH:cover.fontH, fontP:cover.fontP, panels:[]};
   var spec = [no ? 'Pattern no. ' + no : '', fab ? 'Fabric: ' + fab : '', sz ? 'Sizes: ' + sz : ''].filter(Boolean).join('. ');
-  var hero = PN({w:12, h:'m', bg:'#F6F2EA', layout:'words'});
-  hero.words = [W(lb, 's', 'Technical sheet'), W(lb, 'h', name, {size:'l'}), W(lb, 'p', spec || 'Add the pattern number, fabric, and sizes.'), W(lb, 'b', 'Back to ' + cover.name, {go:'page:' + cover.id})];
-  var fr = PN({w:6, h:'l', layout:'top'}); fr.words = [W(lb, 's', 'Front technical flat'), W(lb, 'p', lk ? 'Your saved look. Swap in a flat if you have one.' : 'Drop the front flat here.', {size:'s'})]; if (lk) fr.imgs = ['look:' + lk.id];
-  var bk = PN({w:6, h:'l', layout:'top'}); bk.words = [W(lb, 's', 'Back technical flat'), W(lb, 'p', 'Drop the back flat here.', {size:'s'})];
+  var hero = PN({w:12, h:'m', bg:'#FFFFFF', layout:'words'});
+  hero.words = [W(lb, 'h', name.toUpperCase(), {size:'l'}), W(lb, 'p', ('TECHNICAL SEWING PATTERN & ASSEMBLY GUIDE' + (no ? '  \u00B7  STYLE NO. ' + no : '') + (sz ? '  \u00B7  SIZES ' + sz : '')).toUpperCase()), W(lb, 'p', 'SEAM ALLOWANCE: 1.5 CM (5/8 IN) INCLUDED. SIZE CHART AND NOTES: ADD YOURS BELOW.', {size:'s'}), W(lb, 'b', 'Back to ' + cover.name, {go:'page:' + cover.id})];
   var notes = PN({w:12, h:'s', layout:'words'});
   notes.words = [W(lb, 's', 'Notes'), W(lb, 'p', 'Pattern and assembly details come from the pieces and details you chose. They are references to check against your own pattern, not graded patterns. Test the fit in spare cloth.', {size:'s'})];
   var foot = PN({w:12, h:'s', bg:'#1C1C20', layout:'words'});
   foot.words = [W(lb, 'a', 'Back to the top', {go:'panel:' + hero.id, align:'center'})];
-  pg.panels = [hero, fr, bk].concat(techAutoPanels(lb, src, off, name), [notes, foot]);
-  pg.tech = {src:src, off:off, sig:techSig(src, off)};
+  pg.panels = [hero].concat(techAutoPanels(lb, src, off, name, fab), [notes, foot]);
+  pg.tech = {fab:fab, src:src, off:off, sig:techSig(src, off)};
   lb.pages.push(pg);
   var cp = cover.panels.filter(function (p) { return p.role === 'contents'; })[0] || cover.panels[cover.panels.length - 1];
   if (cp) cp.words.push(W(lb, 'b', 'Technical: ' + name, {go:'page:' + pg.id}));
@@ -2225,8 +2303,8 @@ function makeTechFromSel() {
 function refreshTech() {
   var pg = curPage(), lb = lbState(); if (!pg.tech) return;
   var at = techRemoveAuto(pg, lb), terms = techPieces(pg.tech.src);
-  if (at < 0) at = Math.min(3, pg.panels.length);
-  var fresh = techAutoPanels(lb, pg.tech.src, pg.tech.off || [], pg.name);
+  if (at < 0) at = Math.min(1, pg.panels.length);
+  var fresh = techAutoPanels(lb, pg.tech.src, pg.tech.off || [], pg.name, pg.tech.fab || '');
   Array.prototype.splice.apply(pg.panels, [at, 0].concat(fresh));
   pg.tech.sig = techSig(pg.tech.src, pg.tech.off || []); lbSel = null; commit(); renderLb();
   say('Details refreshed from your selections. Panels you wrote yourself were left alone.');
