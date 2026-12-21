@@ -264,6 +264,8 @@ textarea:focus{border-color:var(--blue);outline:none}
 @media (max-width:560px){.ai-table,.ai-table tbody,.ai-table tr,.ai-table th,.ai-table td{display:block}.ai-table thead{display:none}.ai-table tr{padding:8px 0;border-bottom:1px solid var(--line)}.ai-table th,.ai-table td{border:0;padding:1px 0}.ai-table th[scope=row]{font-size:15px}}
 #lbPage .lbp-pics figure{position:relative}
 #lbPage .pic-x{display:none;position:absolute;top:6px;right:6px;z-index:3;width:30px;height:30px;border-radius:50%;border:2px solid #1C1C20;background:#fff;color:#1C1C20;font:700 14px/1 var(--fp,sans-serif);cursor:pointer;align-items:center;justify-content:center;padding:0;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+#lbPage .word-x{position:absolute;top:6px;left:6px;z-index:4;min-height:34px;padding:0 12px;border-radius:17px;border:2px solid #b3261e;background:#fff;color:#b3261e;font:700 13px/1 var(--fp,sans-serif);cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+#lbPage.preview .word-x{display:none}
 #lbPage .pic-x:hover,#lbPage .pic-x:focus-visible{background:#fbe9e7;border-color:#b3261e;color:#b3261e}
 #lbPage:not(.preview) .lbp.sel .pic-x,#lbPage:not(.preview) .lbp:hover .pic-x,#lbPage .pic-x:focus-visible{display:flex}
 #lbPage .lbp.sel,#lbPage:not(.preview) .lbp.sel:hover{outline:3px solid #2F6FB5;outline-offset:-3px}
@@ -2308,7 +2310,8 @@ function pageHTML(pg, ex) {
     }).join('') + '</div>';
     if (words.length) wh = '<div class="lbp-words">' + words.map(function (w) { return wordHTML(w, ex); }).join('') + '</div>';
     h += lay === 'top' ? wh + ph : ph + wh;
-    if (!pics.length && !words.length && !ex) h += '<div class="lbp-empty">Drop pictures or words here</div>';
+    if (!pics.length && !words.length && !ex) h += '<div class=\"lbp-empty\">Drop pictures or words here</div>';
+    if (!ex && lbSel && lbSel.t === 'word') words.forEach(function (w) { if (w.id === lbSel.id) h += '<button type=\"button\" class=\"word-x\" data-word-x=\"' + w.id + '\" aria-label=\"Take these words off the page\">\u2715 Remove words</button>'; });
     h += '</section>';
   });
   return h + '</div>';
@@ -3126,6 +3129,8 @@ $('#lbPage').addEventListener('click', function (e) {
   if (lbSuppress) return;
   var wEl = e.target.closest('[data-word]'), pic = e.target.closest('[data-pic]'), pnEl = e.target.closest('[data-panel]');
   if (lbPreview) { if (wEl) { var w0 = wordById(wEl.dataset.word); if (w0 && w0.go) lbNav(w0.go); } return; }
+  var wx = e.target.closest('.word-x');
+  if (wx) { var wid = wx.dataset.wordX; detachWord(wid); lbSel = null; commit(); renderLb(); say('Words taken off the page. They wait in Words, and Undo brings them back.'); return; }
   var px = e.target.closest('.pic-x');
   if (px && pnEl) {
     var fp = findPanel(pnEl.dataset.panel);
@@ -3148,7 +3153,7 @@ $('#lbSide').addEventListener('pointerdown', function (e) {
   else if (wd) lbDragStart(e, {t:'word', id:wd.dataset.wid}, '<span class="ghost-w">' + esc(wd.textContent) + '</span>');
 });
 $('#lbPage').addEventListener('pointerdown', function (e) {
-  if (lbPreview || e.pointerType === 'touch' || e.button !== 0 || e.target.closest('.pic-x')) return;
+  if (lbPreview || e.pointerType === 'touch' || e.button !== 0 || e.target.closest('.pic-x, .word-x')) return;
   var wEl = e.target.closest('[data-word]'), pic = e.target.closest('[data-pic]'), pnEl = e.target.closest('[data-panel]');
   if (wEl) lbDragStart(e, {t:'word', id:wEl.dataset.word}, '<span class="ghost-w">' + esc(wEl.textContent.slice(0, 40)) + '</span>');
   else if (pic && pnEl) lbDragStart(e, {t:'img', ref:pic.dataset.pic, from:pnEl.dataset.panel, i:+pic.dataset.picI}, '<img src="' + esc(refSrc(pic.dataset.pic)) + '" alt="">');
