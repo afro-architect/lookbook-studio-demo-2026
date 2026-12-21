@@ -439,6 +439,7 @@ textarea:focus{border-color:var(--blue);outline:none}
       <input class="look-name" id="lookName" maxlength="60" aria-label="Name of this look" spellcheck="false">
       <label class="toggle"><input type="checkbox" id="figChk"> Figure</label>
       <label class="toggle">Body <select id="bodySel" aria-label="Body type"><option value="s8">Size 8</option><option value="slim">Slim</option><option value="s14">Size 14</option><option value="s18">Size 18</option><option value="s22">Size 22</option><option value="hour">Hourglass</option><option value="apple">Apple</option><option value="pear">Pear</option></select></label>
+      <label class="toggle">Bust <select id="bustSel" aria-label="Bust size"><option value="-2">Smaller</option><option value="-1">Slightly smaller</option><option value="0">As the body type</option><option value="1">Fuller</option><option value="2">Full</option><option value="3">Fullest</option></select></label>
       <label class="toggle" title="Draw the bottom over the top, like a tucked-in shirt"><input type="checkbox" id="tuckChk"> Tuck top in</label>
       <button class="btn send" id="saveLook">Save this look</button>
       <button class="btn quiet" id="saveNewLook" title="Keep the saved version and add this as a second look">Save as new look</button>
@@ -620,7 +621,9 @@ var BODIES = {
   apple:{n:'Apple', sh:1.05, bu:1.2, wa:1.45, hi:1.04},
   pear:{n:'Pear', sh:0.95, bu:0.95, wa:1.02, hi:1.3}
 };
-function bodyOf(board) { return BODIES[(board && board.body) || 's8'] || BODIES.s8; }
+var BUSTS = {'-2':['Smaller', 0.88], '-1':['Slightly smaller', 0.94], '0':['As the body type', 1], '1':['Fuller', 1.1], '2':['Full', 1.22], '3':['Fullest', 1.36]};
+function bustKey(board) { var k = String((board && board.bust) || 0); return BUSTS[k] ? k : '0'; }
+function bodyOf(board) { var b0 = BODIES[(board && board.body) || 's8'] || BODIES.s8, m = BUSTS[bustKey(board)][1]; if (m === 1) return b0; return {n:b0.n, sh:b0.sh, bu:b0.bu * (1 + (m - 1) * 0.6), wa:b0.wa, hi:b0.hi}; }
 function bodyW(b, key) { return key === 'top' ? b.bu * 0.7 + b.wa * 0.3 : key === 'bottom' ? b.hi * 0.7 + b.wa * 0.3 : 1; }
 function bodyScaleAt(b, y) {
   var K = [[150, 1], [165, b.sh], [230, b.bu], [340, b.wa], [440, b.hi], [560, b.hi], [772, 1 + (b.hi - 1) * 0.5]];
@@ -832,7 +835,7 @@ function figTable(t, y) {
   return (2 * u3 - 3 * u2 + 1) * p1[1] + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * p2[1] + (u3 - u2) * m2;
 }
 function figureFor(board) {
-  var b = bodyOf(board), key = (board && board.body) || 's8', id = 'fg' + key.replace(/\W/g, '');
+  var b = bodyOf(board), key = ((board && board.body) || 's8') + 'b' + bustKey(board), id = 'fg' + key.replace(/\W/g, '');
   function sc(y) { return bodyScaleAt(b, y); }
   function E(cx, cy, rx, ry) { return '<ellipse cx="' + r2(cx) + '" cy="' + r2(cy) + '" rx="' + r2(rx) + '" ry="' + r2(ry) + '"/>'; }
   function side(fn) { return fn(1) + fn(-1); }
@@ -1639,6 +1642,7 @@ document.addEventListener('keydown', function (e) {
 $('#lookName').addEventListener('input', function (e) { state.name = e.target.value; save(); });
 $('#lookName').addEventListener('change', function () { commit(); });
 $('#figChk').addEventListener('change', function (e) { state.board.figure = e.target.checked; commit(); renderBoard(); });
+$('#bustSel').addEventListener('change', function (e) { state.board.bust = +e.target.value; commit(); renderBoard(); say('Bust: ' + BUSTS[bustKey(state.board)][0] + '. The figure and the top scale to match. Fine-tune with Width and Height.'); });
 $('#bodySel').addEventListener('change', function (e) { state.board.body = e.target.value; commit(); renderBoard(); say('Body type: ' + bodyOf(state.board).n + '. Pieces scale to match. Fine-tune with Width and Height.'); });
 $('#tuckChk').addEventListener('change', function (e) { state.board.tuck = e.target.checked; commit(); renderBoard(); say(e.target.checked ? 'Top tucked in.' : 'Top over the bottom.'); });
 $('#clearBtn').addEventListener('click', function () {
@@ -1693,7 +1697,7 @@ function fitThumbs(root) {
   });
 }
 function renderAll() {
-  $('#lookName').value = state.name || ''; $('#figChk').checked = !!state.board.figure; $('#bodySel').value = state.board.body || 's8'; $('#tuckChk').checked = !!state.board.tuck;
+  $('#lookName').value = state.name || ''; $('#figChk').checked = !!state.board.figure; $('#bodySel').value = state.board.body || 's8'; $('#bustSel').value = bustKey(state.board); $('#tuckChk').checked = !!state.board.tuck;
   renderTabs(); renderTray(); renderBoard(); renderInspector(); renderLooks(); renderWearer();
   if (mode === 'planner') renderReflect();
   if (mode === 'library') renderDetLib();

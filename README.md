@@ -95,4 +95,4 @@ In the Detail library, Garment art is sorted by number into Tops, Bottoms and Sl
 
 ### Figure
 
-The Fitting room figure is a lit mannequin built from shapes: swept spheres for the arms, legs and neck, stacked slices for the torso, and an ellipse head. The shapes are joined, trimmed along the inseam, and lit with soft highlights and shadows. The Body menu scales the whole figure by proportion: arms follow shoulder and bust girth, legs follow the hips, and the neck and head grow in smaller steps. Arms stay attached to the torso at every size.
+The Fitting room figure is a lit mannequin built from shapes: swept spheres for the arms, legs and neck, stacked slices for the torso, and an ellipse head. The shapes are joined, trimmed along the inseam, and lit with soft highlights and shadows. The Body menu scales the whole figure by proportion: arms follow shoulder and bust girth, legs follow the hips, and the neck and head grow in smaller steps. Arms stay attached to the torso at every size. A separate Bust menu (six steps, smaller to fullest) changes bust width on top of any body type, and it is saved with each look.
