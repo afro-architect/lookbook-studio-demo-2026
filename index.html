@@ -1979,7 +1979,13 @@ var TECH_INV = [
   {n:'17', t:'Fan-Pleated High Neck Jumpsuit', sheet:'I', no:'204', pieces:['High stand collar', 'Sunburst-pleated front bodice', 'Back bodice', 'Bishop sleeve', 'Cuff', 'Wide-leg trousers, front', 'Wide-leg trousers, back']},
   {n:'18', t:'Box-Pleated Sculpted V Trench Jumpsuit', sizes:'XS to XL'},
   {n:'19', t:'1930s Pleated Cap Sleeve Jumpsuit', sizes:'XS to XL'},
-  {n:'20', t:'High Cowl Lantern Sleeve Jumpsuit', sizes:'XS to XL'}
+  {n:'20', t:'High Cowl Lantern Sleeve Jumpsuit', sizes:'XS to XL'},
+  {n:'21', t:'Diagonal Pleated Surplice Dress', no:'3008', sizes:'XS to XL'},
+  {n:'22', t:'Asymmetrical Fold Tailored Darted Shoulder Dress', no:'3002', sizes:'XS to XL'},
+  {n:'23', t:'Portrait Collar Sculpted Strapless Heart Gown', no:'3003', sizes:'XS to XL'},
+  {n:'24', t:'Shimmering Sunburst Pleated Gown', no:'3004', sizes:'XS to XL'},
+  {n:'25', t:'Asymmetrical One-Shoulder Drape Gown', no:'3010', sizes:'XS to XL'},
+  {n:'26', t:'Deep V Wrap Drape Gown', no:'3006', sizes:'XS to XL'}
 ];
 function techInv(name) { name = (name || '').trim().toLowerCase(); for (var i = 0; i < TECH_INV.length; i++) { var d = TECH_INV[i]; if (name === d.n + ' ' + d.t.toLowerCase() || name === d.t.toLowerCase()) return d; } return null; }
 (function () {
@@ -1987,7 +1993,7 @@ function techInv(name) { name = (name || '').trim().toLowerCase(); for (var i = 
   $('#tcName').addEventListener('change', function () {
     var d = techInv(this.value); if (!d) return;
     this.value = d.t;
-    SHEETS.forEach(function (x) { if (x[2] === d.n) $('#tcSheet').value = x[0]; });
+    if (INVSHEET[String(parseInt(d.n, 10))]) $('#tcSheet').value = INVSHEET[String(parseInt(d.n, 10))];
     if (d.no) $('#tcNo').value = d.no; if (d.fab) $('#tcFab').value = d.fab; if (d.sizes) $('#tcSizes').value = d.sizes;
   });
 })();
@@ -2018,15 +2024,41 @@ function makeTechPage() {
 }
 $('#tcMake').addEventListener('click', makeTechPage);
 /* ================= Reference technical sheets (images folder) ================= */
+/* Sheet files in the images folder, one per matched top and bottom pair in the Garment Linework Library (technical sheets, pages 15 to 40). File 011 is pair 11, and so on. */
 var SHEETS = [
-  ['08', 'Emerald Halter Back Deep V Origami Keyhole Romper', '01'], ['05', 'Asymmetrical Fold Tailored Jumpsuit', '02'], ['023', 'Portrait Collar Sculpted Jumpsuit', '03'], ['024', 'Shimmering Sunburst Pleated Harem Jumpsuit', '04'],
-  ['017', 'Off-Shoulder Shawl Collar Palazzo Jumpsuit', '05'], ['011', 'Deep V Wrap Drape Jumpsuit', '06'], ['10', 'Deep V Wrap Starburst Peplum Jumpsuit', '07'], ['015', 'Knife-Pleated Jabot Blouse and Trouser', '08'],
-  ['018', 'Open Decolletage Chambray Harem Jumpsuit', '09'], ['06', 'Box-Pleated Sweetheart Jumpsuit', '10'], ['020', 'Radiating Fan Collar Jumpsuit', '11'], ['04', 'Asymmetrical One-Shoulder Drape Jumpsuit', '12'],
-  ['01', 'Architectural Origami Fold Crimson Jumpsuit', '13'], ['07', 'Cross-Over Silk Stole Bodice Jumpsuit', '14'], ['026', 'Tulip Sweetheart Bustier Jumpsuit', '15'], ['016', 'Knife-Pleated Mock Neck Jabot Jumpsuit', '16'],
-  ['014', 'Fan-Pleated High Neck Jumpsuit', '17'], ['021', 'Box-Pleated Sculpted V Trench Jumpsuit', '18'], ['019', '1930s Pleated Cap Sleeve Jumpsuit', '19'], ['013', 'High Cowl Lantern Sleeve Jumpsuit', '20'],
-  ['012', 'Diagonal Pleated Surplice Dress', ''], ['02', 'Asymmetrical Fold Tailored Darted Shoulder (pattern 3002)', ''], ['022', 'Portrait Collar Sculpted Strapless (pattern 3003)', ''], ['025', 'Shimmering Sunburst Pleated Gown', ''],
-  ['03', 'Asymmetrical One-Shoulder Drape Gown', ''], ['09', 'Deep V Wrap Drape Gown', '']
+  ['01', '01T / 01B  Origami fold peplum / Wide-leg trouser (p. 15)'],
+  ['02', '02T / 02B  Asymmetric darted shoulder / Tailored pencil skirt (p. 16)'],
+  ['03', '03T / 03B  Asymmetric one-shoulder drape / Sweeping draped skirt (p. 17)'],
+  ['04', '04T / 04B  One-shoulder pleated drape / Wide palazzo trouser (p. 18)'],
+  ['05', '05T / 05B  Asymmetric tailored fold / Tailored straight-leg trouser (p. 19)'],
+  ['06', '06T / 06B  Box-pleated sweetheart bustier / Box-pleated palazzo trouser (p. 20)'],
+  ['07', '07T / 07B  Crossover stole bodice / Tailored wide-leg trouser (p. 21)'],
+  ['08', '08T / 08B  Halter keyhole peplum / Tailored shorts (p. 22)'],
+  ['09', '09T / 09B  Deep V drape-wrap bodice / Cascade drape maxi skirt (p. 23)'],
+  ['10', '10T / 10B  Deep V starburst peplum / Tailored slim trouser (p. 24)'],
+  ['011', '11T / 11B  Deep V surplice bodice / Cascade-overlay trouser (p. 25)'],
+  ['012', '12T / 12B  Diagonal pleated surplice / Wrap tulip skirt (p. 26)'],
+  ['013', '13T / 13B  High cowl lantern sleeve / Pleated tapered trouser (p. 27)'],
+  ['014', '14T / 14B  High-neck fan pleat / Wide-leg trouser (p. 28)'],
+  ['015', '15T / 15B  Knife-pleated jabot blouse / High-waist tailored trouser (p. 29)'],
+  ['016', '16T / 16B  Mock-neck jabot bodice / Relaxed tailored trouser (p. 30)'],
+  ['017', '17T / 17B  Off-shoulder shawl collar / Wide palazzo trouser (p. 31)'],
+  ['018', '18T / 18B  Open-d\u00E9colletage halter / Gathered harem trouser (p. 32)'],
+  ['019', '19T / 19B  Pleated cap sleeve / Yoked palazzo trouser (p. 33)'],
+  ['020', '20T / 20B  Radiating fan collar / Wide-leg trouser (p. 34)'],
+  ['021', '21T / 21B  Sculpted trench bodice / Box-pleated wide-leg trouser (p. 35)'],
+  ['022', '22T / 22B  Sculpted portrait sweetheart / Flared mermaid skirt (p. 36)'],
+  ['023', '23T / 23B  Sculpted portrait collar / Wide palazzo trouser (p. 37)'],
+  ['024', '24T / 24B  Sunburst halter bodice / Gathered harem trouser (p. 38)'],
+  ['025', '25T / 25B  Sunburst pleated halter / Sunburst pleated maxi skirt (p. 39)'],
+  ['026', '26T / 26B  Tulip sweetheart bustier / Slim tailored trouser (p. 40)']
 ];
+var INVSHEET = {'1':'08', '2':'05', '3':'023', '4':'024', '5':'017', '6':'011', '7':'10', '8':'015', '9':'018', '10':'06', '11':'020', '12':'04', '13':'01', '14':'07', '15':'026', '16':'016', '17':'014', '18':'021', '19':'019', '20':'013', '21':'012', '22':'02', '23':'022', '24':'025', '25':'03', '26':'09'};
+function sheetForPieces(ids) {
+  var best = '', rank = 9;
+  ids.forEach(function (id) { var p = pieceById(id); if (!p) return; var m = /^(\d\d)([TBSE])/.exec(p.code || ''); if (!m) return; var r = m[2] === 'T' ? 0 : m[2] === 'B' ? 1 : 2; if (r < rank) { var n = parseInt(m[1], 10); best = n < 10 ? '0' + n : n === 10 ? '10' : '0' + n; rank = r; } });
+  return best;
+}
 var SHEETC = {}, SHEETP = {};
 function sheetParts(spec) { var p = String(spec || '').split('|'); return {f:p[0], paper:p[1] || '', acc:p[2] || ''}; }
 function sheetFile(f) { return 'images/' + f + '.jpeg'; }
@@ -2073,7 +2105,7 @@ function sheetPanel(lb, spec) {
 var tcPaperOn = false, tcAccOn = false;
 (function () {
   var sel = $('#tcSheet'); var o0 = el('option', '', 'No reference sheet'); o0.value = ''; sel.appendChild(o0);
-  SHEETS.forEach(function (x) { var o = el('option', '', (x[2] ? x[2] + ' ' : '') + x[1]); o.value = x[0]; sel.appendChild(o); });
+  SHEETS.forEach(function (x) { var o = el('option', '', x[1]); o.value = x[0]; sel.appendChild(o); });
   function recolor() {
     var pns = sheetPanels(); if (!pns.length) return;
     pns.forEach(function (pn) { pn.imgs = pn.imgs.map(function (r) { if (r.indexOf('sheet:') !== 0) return r; var P = sheetParts(r.slice(6)); return 'sheet:' + P.f + '|' + (tcPaperOn ? $('#tcPaper').value : '') + '|' + (tcAccOn ? $('#tcAccent').value : ''); }); });
@@ -2339,7 +2371,7 @@ function techAutoPanels(lb, src, off, name, fab) {
   var ky = PN({w:6, h:'l', fit:'natural', layout:'top'}); ky.auto = 'tech'; ky.imgs = ['key:' + marks.join('+')];
   out.push(fb, ky);
   var nt = PN({w:12, h:'s', layout:'words', bg:'#FFFFFF'}); nt.auto = 'tech';
-  nt.words = [W(lb, 's', 'Pattern and assembly notes by callout'), W(lb, 'ul', terms.length ? terms.map(function (x, i) { var n = tNote(x.term); return (i + 1) + '. ' + x.term + '. Pattern: ' + n.p + ' Assembly: ' + n.a + (x.gen ? ' (needs your note)' : ''); }).join('\n') : 'No details selected yet. Pick pieces in the Fitting room or tick details in the Garment planner.'), W(lb, 'p', 'Pieces: ' + (pcs.length ? pcs.map(function (p) { return p.code + ' ' + p.name; }).join(', ') : 'none yet') + '. Leader-line positions on the flat are approximate. Check them against your own flat.', {size:'s'})];
+  nt.words = [W(lb, 's', 'Pattern and assembly notes by callout'), W(lb, 'ul', terms.length ? terms.map(function (x, i) { var n = tNote(x.term); return (i + 1) + '. ' + x.term + '. Pattern: ' + n.p + ' Assembly: ' + n.a + (x.gen ? ' (needs your note)' : ''); }).join('\n') : 'No details selected yet. Pick pieces in the Fitting room or tick details in the Garment planner.'), W(lb, 'p', 'Cut 2 means two cloth pieces of that one shape. It does not mean piece number 2. Cut 1 on fold means set the marked edge on the fold and cut the other edges.', {size:'s'}), W(lb, 'p', 'Pieces: ' + (pcs.length ? pcs.map(function (p) { return p.code + ' ' + p.name; }).join(', ') : 'none yet') + '. Leader-line positions on the flat are approximate. Check them against your own flat.', {size:'s'})];
   out.push(nt);
   var refs = []; terms.forEach(function (x) { Object.keys(MEDIA).forEach(function (k) { if (MEDIA[k].kind === 'det' && MEDIA[k].term === x.term && refs.length < 6) refs.push('det:' + k); }); });
   if (refs.length) { var rf = PN({w:12, h:'l', layout:'top'}); rf.auto = 'tech'; rf.imgs = refs; rf.words = [W(lb, 's', 'Detail references'), W(lb, 'p', 'Pictures from your Detail library for the details above.', {size:'s'})]; out.push(rf); }
@@ -2402,7 +2434,7 @@ function renderTechSel() {
   var pg = curPage(), rb = $('#tcRefresh'); rb.hidden = !(mode === 'technical' && pg.tech);
   if (!rb.hidden) { var stale = techSig(pg.tech.src, pg.tech.off || []) !== pg.tech.sig; rb.textContent = stale ? 'Your selections changed. Refresh details' : 'Refresh details from my selections'; rb.classList.toggle('send', stale); }
 }
-$('#tcSrc').addEventListener('change', function () { tcOff = []; renderTechSel(); });
+$('#tcSrc').addEventListener('change', function () { tcOff = []; renderTechSel(); var v = $('#tcSrc').value; if (v !== 'inv') { var src = v === 'fig' ? {kind:'fig'} : {kind:'look', id:v}, f = sheetForPieces(techPieces(src).map(function (p) { return p.id; })); $('#tcSheet').value = f; } });
 $('#tcChips').addEventListener('change', function (e) { var t = e.target.dataset && e.target.dataset.term; if (!t) return; var i = tcOff.indexOf(t); if (e.target.checked && i >= 0) tcOff.splice(i, 1); if (!e.target.checked && i < 0) tcOff.push(t); });
 $('#tcMakeSel').addEventListener('click', makeTechFromSel);
 $('#tcRefresh').addEventListener('click', refreshTech);
