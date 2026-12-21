@@ -1013,7 +1013,7 @@ function figureFor(board) {
     return h;
   }
   /* Girth grows with the body type: arms follow shoulders and bust, legs follow hips. Wrists and ankles change least. */
-  var mass = b.bu * 0.4 + b.wa * 0.3 + b.hi * 0.3, gArm = armG(b), gLeg = 1 + (Math.max(b.hi, mass) - 1) * 0.95, gNeck = 1 + (b.sh - 1) * 1.1 + (b.wa - 1) * 0.12 + (mass - 1) * 0.3, gHead = 1 + (b.bu - 1) * 0.07 + (b.sh - 1) * 0.25;
+  var mass = b.bu * 0.4 + b.wa * 0.3 + b.hi * 0.3, gArm = armG(b), gLeg = 1 + (Math.max(b.hi, mass) - 1) * 0.95, gNeck = 1 + (b.sh - 1) * 1.1 + (b.wa - 1) * 0.12 + (mass - 1) * 0.3, gHead = 1 + (mass - 1) * 0.65 + (b.sh - 1) * 0.3;
   function taper(g, f) { return 1 + (g - 1) * f; }
   function lerpPts(pts, step) {
     var out = [];
