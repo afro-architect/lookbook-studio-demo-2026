@@ -150,3 +150,11 @@ Limits: these are the general fitting steps from the appendix, not a graded patt
 ## Naming saved looks
 
 Each saved look has a Rename button under its card. Type the new name and press Enter, or tap away to keep it. Press Escape to cancel. Renaming the current look with the name box above the figure also renames the saved one. Lookbook pages and technical sheets that use the look show the new name.
+
+## Detail pictures in assembly panels
+
+The assembly steps and the assembly sequence diagram on technical sheets used to take a detail picture only when its term matched a detail on the garment exactly. Now, when a step has no exact match, it uses a picture from the same family in your Detail library. The families are sleeves and cuffs, necklines and collars, waists and closures, legs and hems, and shaping (darts, pleats, gathers, folds, drapes). For example, a balloon sleeve picture fills the sleeve step of a garment tagged with a statement sleeve. The Detail references panel uses the same rule.
+
+A balloon sleeve now has its own built-in pattern and assembly note, and any detail with a sleeve, neckline, waist or leg word in its name lands in the matching assembly step instead of the generic one.
+
+Limits: the match is by the words in the detail's name, so a picture named something unrelated will not be picked up. The first matching picture is used, and the step boxes for cutting and pressing still have no picture. I tested with a stand-in balloon sleeve picture in headless Chrome, since the pictures you loaded live in your own browser and I cannot see them.

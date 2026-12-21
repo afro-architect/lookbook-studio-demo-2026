@@ -640,7 +640,7 @@ function termsFor(name) {
   var n = name.toLowerCase(), t = [];
   [[/peplum/, 'Peplum'], [/bustier/, 'Bustier'], [/sweetheart/, 'Sweetheart neckline'], [/pleat|sunburst|fan/, 'Pleats'], [/halter/, 'Halter'], [/keyhole/, 'Keyhole'],
    [/deep v|surplice|decollet|d\u00E9collet/, 'Deep V'], [/wrap|surplice|crossover|cross-over|tulip/, 'Wrap'], [/drape|cascade|cowl/, 'Drape'], [/asymmetric/, 'Asymmetric drape'],
-   [/one-shoulder/, 'One-shoulder'], [/off-shoulder|portrait|stole|shawl/, 'Off-shoulder'], [/origami/, 'Origami fold'], [/lantern/, 'Statement sleeve'], [/cap sleeve/, 'Cap sleeve'],
+   [/one-shoulder/, 'One-shoulder'], [/off-shoulder|portrait|stole|shawl/, 'Off-shoulder'], [/origami/, 'Origami fold'], [/lantern|balloon|puff|bishop/, 'Statement sleeve'], [/cap sleeve/, 'Cap sleeve'],
    [/tailored|trench/, 'Tailored'], [/dart/, 'Darts'], [/wide|palazzo/, 'Wide leg'], [/slim|tapered|straight/, 'Slim leg'], [/shorts/, 'Shorts'], [/pencil/, 'Pencil'],
    [/mermaid/, 'Mermaid flare'], [/maxi/, 'Maxi'], [/harem/, 'Harem'], [/gather/, 'Gathered'], [/relaxed/, 'Relaxed fit'], [/high-waist|yoke/, 'Banded waist'],
    [/bodice|bustier|blouse/, 'Fitted bodice'], [/structured|darted/, 'Structured shoulder']].forEach(function (r) { if (r[0].test(n) && t.indexOf(r[1]) < 0) t.push(r[1]); });
@@ -2754,11 +2754,22 @@ function cutSrc(spec) {
   o += '<path d="M530 ' + (ky + 5) + ' l-4 -9 h8 z" fill="#1C1C20"/><text x="540" y="' + (ky + 4) + '" font-size="11" fill="#1C1C20">notch</text>';
   return svgURL(W, H - 22, o);
 }
+/* Detail pictures for an assembly step. Exact term first, then a picture from the same family (a balloon sleeve picture for a statement sleeve step). */
+var DFAM = {sleeve:/sleeve|cuff|balloon|puff|bishop|lantern|bell\b|flutter/i, neck:/neck|collar|halter|keyhole|cowl|deep v|sweetheart|bustier|shoulder|strap|portrait/i, waist:/waist|peplum|band|belt|zip|button|closure|wrap|tie\b|placket/i, leg:/leg|flare|palazzo|harem|pencil|maxi|shorts|mermaid|hem\b|slit|trouser|skirt/i, shape:/dart|pleat|gather|fold|drape|origami|ruch|tuck/i};
+function detFam(t) { var o = []; Object.keys(DFAM).forEach(function (k) { if (DFAM[k].test(t)) o.push(k); }); return o; }
+function detPicFor(terms) {
+  var keys = Object.keys(MEDIA).filter(function (m) { return MEDIA[m].kind === 'det' && MEDIA[m].src; }), im = null;
+  terms.forEach(function (t) { if (!im) keys.forEach(function (m) { if (!im && MEDIA[m].term === t) im = MEDIA[m].src; }); });
+  if (im) return im;
+  var fams = {}; terms.forEach(function (t) { detFam(t).forEach(function (f) { fams[f] = 1; }); });
+  keys.forEach(function (m) { if (!im && detFam(String(MEDIA[m].term || '') + ' ' + String(MEDIA[m].name || '')).some(function (f) { return fams[f]; })) im = MEDIA[m].src; });
+  return im;
+}
 function asmSrc(spec) {
   var terms = String(spec || '').split('|').filter(Boolean), bySt = {1:[], 2:[], 3:[], 4:[], 5:[]}, names = {1:'Prepare', 2:'Join the body', 3:'Neck and sleeves', 4:'Waist and closures', 5:'Legs, hems and finish'};
   terms.forEach(function (t) { bySt[tNote(t).s].push(t); });
   var boxes = [{n:'Cut and mark', t:['Cut every piece', 'Transfer marks'], im:null}];
-  [1, 2, 3, 4, 5].forEach(function (k) { if (bySt[k].length) { var im = null; bySt[k].forEach(function (t) { if (!im) Object.keys(MEDIA).forEach(function (m) { if (!im && MEDIA[m].kind === 'det' && MEDIA[m].term === t) im = MEDIA[m].src; }); }); boxes.push({n:names[k], t:bySt[k], im:im}); } });
+  [1, 2, 3, 4, 5].forEach(function (k) { if (bySt[k].length) { var im = detPicFor(bySt[k]); boxes.push({n:names[k], t:bySt[k], im:im}); } });
   boxes.push({n:'Press and try on', t:['Press seams', 'Finish edges', 'Try on'], im:null});
   var cols = 3, bw = 204, bh = 190, gx = 34, gy = 40, x0 = 16, y0 = 56, rows = Math.ceil(boxes.length / cols), H = y0 + rows * (bh + gy), o = '';
   o += '<text x="16" y="26" font-size="17" font-weight="700" fill="#1C1C20">Assembly sequence (example template)</text>';
@@ -2799,6 +2810,7 @@ var TNOTES = {
   'Keyhole':{s:3, m:['dot', 'button'], p:'Mark the shape of the opening and where the closure sits at its top.', a:'Face or bind the opening, clip the curves, and add a small closure at the marked point.'},
   'Cap sleeve':{s:3, m:['notch'], p:'Notch the center of the sleeve cap and match it to the armhole notches.', a:'Ease the sleeve cap into the armhole at the notches, stitch, then finish the sleeve edge.'},
   'Long sleeve':{s:3, m:['notch', 'lengthen'], p:'Notch the sleeve cap and the elbow. Mark the cuff or hem line, and a lengthen or shorten line.', a:'Sew the sleeve seam, ease the cap into the armhole at the notches, then finish the cuff or hem.'},
+  'Balloon sleeve':{s:3, m:['gather', 'notch'], p:'Add width and length to the sleeve, then mark the gathering line at the cap and at the hem with notches. Match the cap notch to the shoulder seam.', a:'Gather the cap and the hem edge, sew the sleeve seam, then ease the cap into the armhole at the notches. Finish the hem with a cuff or an elastic casing.'},
   'Statement sleeve':{s:3, m:['gather', 'pleat'], p:'Mark where the fullness sits, as gathers or pleats, and match the cap notches.', a:'Make the fullness first, then ease the sleeve into the armhole at the notches and finish the edge.'},
   'Banded waist':{s:4, m:['interface', 'centerline', 'notch'], p:'Cut the band on the grain. Mark the center front, center back and side points. Mark the interfacing.', a:'Interface the band, stitch it to the waist seam at the notches, and press the seam toward the band.'},
   'Adjustable waist':{s:4, m:['dot', 'button'], p:'Mark where the tie, elastic or fastener is placed at the waist.', a:'Add the adjustment at the marked points, and try on at the smallest and largest setting.'},
@@ -2818,7 +2830,7 @@ var TNOTES = {
   'Pressed crease':{s:5, m:['foldline', 'grain'], p:'Mark the crease along the grain, from the waist to the hem.', a:'Press the crease along the line with a press cloth.'},
   'Relaxed fit':{s:2, m:['notch'], p:'Mark the added ease at the hip and the notches that match seams.', a:'Sew the seams, press, and try on to check that the ease sits as planned.'}
 };
-function tNote(term) { return TNOTES[term] || {s:2, m:[], p:'No built-in pattern note for this detail yet. Add what the pattern needs.', a:'No built-in assembly step for this detail yet. Add how it is sewn.', gen:true}; }
+function tNote(term) { var fm = detFam(term); return TNOTES[term] || {s:fm.indexOf('sleeve') >= 0 || fm.indexOf('neck') >= 0 ? 3 : fm.indexOf('waist') >= 0 ? 4 : fm.indexOf('leg') >= 0 ? 5 : fm.indexOf('shape') >= 0 ? 1 : 2, m:[], p:'No built-in pattern note for this detail yet. Add what the pattern needs.', a:'No built-in assembly step for this detail yet. Add how it is sewn.', gen:true}; }
 
 function techPieces(src) {
   var pl = src.kind === 'look' ? ((state.looks.filter(function (l) { return l.id === src.id; })[0] || {}).placed || null) : state.placed;
@@ -2916,7 +2928,7 @@ function stepsSrc(spec) {
   var terms = String(spec || '').split('|').filter(Boolean).map(decodeURIComponent), by = {1:[], 2:[], 3:[], 4:[], 5:[]};
   terms.forEach(function (t) { by[tNote(t).s].push(t); });
   var steps = [{t:'CUT AND MARK', x:'Cut every piece and transfer all marks: notches, dots, dart points and grainlines.', im:null}];
-  [1, 2, 3, 4, 5].forEach(function (k) { if (by[k].length) { var im = null; by[k].forEach(function (t) { if (!im) Object.keys(MEDIA).forEach(function (m) { if (!im && MEDIA[m].kind === 'det' && MEDIA[m].term === t) im = MEDIA[m].src; }); }); steps.push({t:STG[k], x:by[k].map(function (t) { return t + ': ' + tNote(t).a; }).join(' '), im:im}); } });
+  [1, 2, 3, 4, 5].forEach(function (k) { if (by[k].length) { var im = detPicFor(by[k]); steps.push({t:STG[k], x:by[k].map(function (t) { return t + ': ' + tNote(t).a; }).join(' '), im:im}); } });
   steps.push({t:'PRESS AND TRY ON', x:'Press every seam, finish the hems and edges, and try on.', im:null});
   var o = colHead('03', 'SEWING ASSEMBLY STEPS'), y = 48;
   steps.forEach(function (st, i) {
@@ -2960,6 +2972,7 @@ function techAutoPanels(lb, src, off, name, fab) {
     out.push(fl, fa);
   }
   var refs = []; terms.forEach(function (x) { Object.keys(MEDIA).forEach(function (k) { if (MEDIA[k].kind === 'det' && MEDIA[k].term === x.term && refs.length < 6) refs.push('det:' + k); }); });
+  terms.forEach(function (x) { var fx = detFam(x.term); Object.keys(MEDIA).forEach(function (k) { if (MEDIA[k].kind === 'det' && refs.indexOf('det:' + k) < 0 && refs.length < 6 && detFam(String(MEDIA[k].term || '') + ' ' + String(MEDIA[k].name || '')).some(function (f) { return fx.indexOf(f) >= 0; })) refs.push('det:' + k); }); });
   if (refs.length) { var rf = PN({w:12, h:'l', layout:'top'}); rf.auto = 'tech'; rf.imgs = refs; rf.words = [W(lb, 's', 'Detail references'), W(lb, 'p', 'Pictures from your Detail library for the details above.', {size:'s'})]; out.push(rf); }
   return out;
 }
