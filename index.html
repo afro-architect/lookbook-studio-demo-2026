@@ -1695,6 +1695,8 @@ function refSrc(r) {
   if (t[0] === 'look') { var lk = state.looks.filter(function (l) { return l.id === t[1]; })[0]; return lk ? lookSrc(lk) : null; }
   if (t[0] === 'piece') { var p = pieceById(t[1]); return p ? pieceSrc(p) : null; }
   if (t[0] === 'key') return keySrc(t[1]);
+  if (t[0] === 'cut') return cutSrc(t[1]);
+  if (t[0] === 'asm') return asmSrc(t[1]);
   var m = MEDIA[t[1]]; return m ? m.src : null;
 }
 function refName(r) {
@@ -1702,6 +1704,8 @@ function refName(r) {
   if (t[0] === 'look') { var lk = state.looks.filter(function (l) { return l.id === t[1]; })[0]; return lk ? lk.name : 'Look'; }
   if (t[0] === 'piece') { var p = pieceById(t[1]); return p ? p.code + ' ' + p.name : 'Piece'; }
   if (t[0] === 'key') return 'Annotation key';
+  if (t[0] === 'cut') return 'Cutting layout';
+  if (t[0] === 'asm') return 'Assembly sequence';
   var m = MEDIA[t[1]]; return m ? (m.kind === 'det' ? m.term : m.name) : 'Picture';
 }
 
@@ -2048,6 +2052,64 @@ function keySVG(ids) {
 }
 function keySrc(spec) { return keySVG(['callout', 'cut', 'stitch', 'seam', 'grain', 'fold', 'notch', 'dot', 'centerline', 'lengthen'].concat(String(spec || '').split('+').filter(Boolean))); }
 
+
+/* Example templates: a cutting layout and an assembly diagram. Pictures from the other tabs are placed into fixed slots. */
+function aq(u) { return String(u).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+function svgURL(w, h, body) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" font-family="Arial, sans-serif"><rect width="' + w + '" height="' + h + '" fill="#fff"/>' + body + '</svg>'); }
+function slotImg(src, x, y, w, h) { return src ? '<image href="' + aq(src) + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" preserveAspectRatio="xMidYMid meet"/>' : ''; }
+function cutSrc(spec) {
+  var ids = String(spec || '').split('+').filter(Boolean), W = 700, cols = 3, cw = 196, ch = 170, gx = 14, x0 = 52, y0 = 58, rows = ids.length > 3 ? 2 : 1, H = y0 + rows * (ch + 40) + 70, o = '';
+  o += '<text x="16" y="26" font-size="17" font-weight="700" fill="#1C1C20">Cutting layout (example template)</text>';
+  o += '<text x="16" y="44" font-size="12" fill="#3A3A42">Fabric folded in half, fold on the left. Pieces sit on the fold or the open side as your pattern says.</text>';
+  var fh = rows * (ch + 40) + 8;
+  o += '<rect x="30" y="' + (y0 - 6) + '" width="654" height="' + fh + '" fill="#F6F2EA" stroke="#1C1C20" stroke-width="1.4" stroke-dasharray="7 5"/>';
+  o += '<path d="M30 ' + (y0 - 6) + ' V' + (y0 - 6 + fh) + '" stroke="#1C1C20" stroke-width="3.5"/>';
+  o += '<text transform="translate(22 ' + (y0 - 6 + fh / 2) + ') rotate(-90)" text-anchor="middle" font-size="11" fill="#1C1C20">FOLD</text>';
+  for (var i = 0; i < rows * cols; i++) {
+    var c = i % cols, r = Math.floor(i / cols), x = x0 + c * (cw + gx), y = y0 + r * (ch + 40), p = ids[i] ? pieceById(ids[i]) : null;
+    o += '<rect x="' + x + '" y="' + y + '" width="' + cw + '" height="' + ch + '" rx="10" fill="#fff" stroke="#1C1C20" stroke-width="' + (p ? 3 : 1.4) + '"' + (p ? '' : ' stroke-dasharray="7 5"') + '/>';
+    o += '<rect x="' + (x + 5) + '" y="' + (y + 5) + '" width="' + (cw - 10) + '" height="' + (ch - 10) + '" rx="7" fill="none" stroke="#1C1C20" stroke-width="1.2" stroke-dasharray="6 4"/>';
+    if (p) {
+      o += slotImg(pieceSrc(p), x + 26, y + 12, cw - 52, ch - 40);
+      o += '<path d="M' + (x + 14) + ' ' + (y + ch - 20) + ' H' + (x + cw - 14) + '" stroke="#1C1C20" stroke-width="1.6"/><path d="M' + (x + 8) + ' ' + (y + ch - 20) + ' l9 -4 v8 z M' + (x + cw - 8) + ' ' + (y + ch - 20) + ' l-9 -4 v8 z" fill="#1C1C20"/>';
+      o += '<path d="M' + (x + cw / 2) + ' ' + (y + ch) + ' l-4 -9 h8 z" fill="#1C1C20"/>';
+      o += '<text x="' + x + '" y="' + (y + ch + 17) + '" font-size="13" font-weight="700" fill="#1C1C20">' + esc(p.code + ' ' + p.name) + '</text>';
+      o += '<text x="' + x + '" y="' + (y + ch + 33) + '" font-size="12" fill="#3A3A42">Cut ____   on fold  /  single</text>';
+    } else {
+      o += '<text x="' + (x + cw / 2) + '" y="' + (y + ch / 2 + 4) + '" text-anchor="middle" font-size="12" fill="#6A6A72">Open slot for a piece</text>';
+    }
+  }
+  var ky = y0 - 6 + fh + 22;
+  o += '<path d="M40 ' + ky + ' H110" stroke="#1C1C20" stroke-width="3.5"/><text x="118" y="' + (ky + 4) + '" font-size="11" fill="#1C1C20">cutting line</text>';
+  o += '<path d="M200 ' + ky + ' H270" stroke="#1C1C20" stroke-width="1.5" stroke-dasharray="6 4"/><text x="278" y="' + (ky + 4) + '" font-size="11" fill="#1C1C20">stitching line</text>';
+  o += '<path d="M370 ' + ky + ' H430" stroke="#1C1C20" stroke-width="1.6"/><path d="M364 ' + ky + ' l9 -4 v8 z M436 ' + ky + ' l-9 -4 v8 z" fill="#1C1C20"/><text x="444" y="' + (ky + 4) + '" font-size="11" fill="#1C1C20">grainline</text>';
+  o += '<path d="M530 ' + (ky + 5) + ' l-4 -9 h8 z" fill="#1C1C20"/><text x="540" y="' + (ky + 4) + '" font-size="11" fill="#1C1C20">notch</text>';
+  return svgURL(W, H - 22, o);
+}
+function asmSrc(spec) {
+  var terms = String(spec || '').split('|').filter(Boolean), bySt = {1:[], 2:[], 3:[], 4:[], 5:[]}, names = {1:'Prepare', 2:'Join the body', 3:'Neck and sleeves', 4:'Waist and closures', 5:'Legs, hems and finish'};
+  terms.forEach(function (t) { bySt[tNote(t).s].push(t); });
+  var boxes = [{n:'Cut and mark', t:['Cut every piece', 'Transfer marks'], im:null}];
+  [1, 2, 3, 4, 5].forEach(function (k) { if (bySt[k].length) { var im = null; bySt[k].forEach(function (t) { if (!im) Object.keys(MEDIA).forEach(function (m) { if (!im && MEDIA[m].kind === 'det' && MEDIA[m].term === t) im = MEDIA[m].src; }); }); boxes.push({n:names[k], t:bySt[k], im:im}); } });
+  boxes.push({n:'Press and try on', t:['Press seams', 'Finish edges', 'Try on'], im:null});
+  var cols = 3, bw = 204, bh = 190, gx = 34, gy = 40, x0 = 16, y0 = 56, rows = Math.ceil(boxes.length / cols), H = y0 + rows * (bh + gy), o = '';
+  o += '<text x="16" y="26" font-size="17" font-weight="700" fill="#1C1C20">Assembly sequence (example template)</text>';
+  o += '<text x="16" y="44" font-size="12" fill="#3A3A42">Work in order. Pictures come from your Detail library when a detail has one.</text>';
+  boxes.forEach(function (b, i) {
+    var c = i % cols, r = Math.floor(i / cols), x = x0 + c * (bw + gx), y = y0 + r * (bh + gy);
+    o += '<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + bh + '" rx="10" fill="#fff" stroke="#1C1C20" stroke-width="2"/>';
+    o += '<circle cx="' + (x + 20) + '" cy="' + (y + 20) + '" r="12" fill="#fff" stroke="#1C1C20" stroke-width="2"/><text x="' + (x + 20) + '" y="' + (y + 25) + '" text-anchor="middle" font-size="14" font-weight="700" fill="#1C1C20">' + (i + 1) + '</text>';
+    o += '<text x="' + (x + 40) + '" y="' + (y + 25) + '" font-size="13" font-weight="700" fill="#1C1C20">' + esc(b.n) + '</text>';
+    o += b.im ? slotImg(b.im, x + 10, y + 38, 90, 90) : '<rect x="' + (x + 10) + '" y="' + (y + 38) + '" width="90" height="90" rx="6" fill="none" stroke="#9A9AA2" stroke-dasharray="5 4"/><text x="' + (x + 55) + '" y="' + (y + 86) + '" text-anchor="middle" font-size="10" fill="#6A6A72">picture slot</text>';
+    b.t.slice(0, 6).forEach(function (t, j) { o += '<text x="' + (x + 108) + '" y="' + (y + 52 + j * 17) + '" font-size="11" fill="#1C1C20">' + esc(t.length > 17 ? t.slice(0, 16) + '.' : t) + '</text>'; });
+    if (i < boxes.length - 1) {
+      if (c < cols - 1) o += '<path d="M' + (x + bw + 5) + ' ' + (y + bh / 2) + ' H' + (x + bw + gx - 5) + '" stroke="#1C1C20" stroke-width="2"/><path d="M' + (x + bw + gx - 3) + ' ' + (y + bh / 2) + ' l-9 -5 v10 z" fill="#1C1C20"/>';
+      else o += '<path d="M' + (x + bw / 2) + ' ' + (y + bh + 4) + ' V' + (y + bh + gy - 4) + '" stroke="#1C1C20" stroke-width="2" stroke-dasharray="5 4"/><text x="' + (x + bw / 2 + 8) + '" y="' + (y + bh + 24) + '" font-size="10" fill="#6A6A72">next row, left side</text>';
+    }
+  });
+  return svgURL(700, H, o);
+}
+
 /* term: stage (1 prepare, 2 body, 3 neck and sleeves, 4 waist and closures, 5 legs, hems and finish), mark, pattern note, assembly step */
 var TNOTES = {
   'Darts':{s:1, m:['dart', 'dot'], p:'Draw the dart legs from the wide end to the point. Mark the point with a dot and both leg ends with notches.', a:'Fold each dart with right sides together, stitch from the wide end to the point, tie off, and press toward the center or down.'},
@@ -2118,7 +2180,11 @@ function techAutoPanels(lb, src, off, name) {
   as.words = [W(lb, 's', 'Assembly steps'), W(lb, 'ul', steps.join('\n')), W(lb, 'p', 'Steps follow a usual order: shape the pieces, join the body, add necks and sleeves, then waist and closures, then legs and hems.', {size:'s'})];
   var ky = PN({w:12, h:'xl', layout:'top'}); ky.auto = 'tech'; ky.imgs = ['key:' + marks.join('+')];
   ky.words = [W(lb, 's', 'Annotation key'), W(lb, 'p', 'Marks vary between pattern companies. This key says what each mark means on this page.', {size:'s'})];
-  out.push(pp, as, ky);
+  var ct = PN({w:12, h:'xl', layout:'top'}); ct.auto = 'tech'; ct.imgs = ['cut:' + pcs.slice(0, 6).map(function (p) { return p.id; }).join('+')];
+  ct.words = [W(lb, 's', 'Pattern piecing and cutting'), W(lb, 'p', 'Your pieces from the Fitting room are placed on the fabric. Fill in how many of each to cut, and whether it goes on the fold.', {size:'s'})];
+  var am = PN({w:12, h:'xl', layout:'top'}); am.auto = 'tech'; am.imgs = ['asm:' + terms.map(function (x) { return x.term; }).join('|')];
+  am.words = [W(lb, 's', 'Assembly diagram'), W(lb, 'p', 'The steps above, grouped in sewing order. Detail pictures come from your Detail library.', {size:'s'})];
+  out.push(pp, ct, as, am, ky);
   var refs = []; terms.forEach(function (x) { Object.keys(MEDIA).forEach(function (k) { if (MEDIA[k].kind === 'det' && MEDIA[k].term === x.term && refs.length < 6) refs.push('det:' + k); }); });
   if (refs.length) { var rf = PN({w:12, h:'l', layout:'top'}); rf.auto = 'tech'; rf.imgs = refs; rf.words = [W(lb, 's', 'Detail references'), W(lb, 'p', 'Pictures from your Detail library for the details above.', {size:'s'})]; out.push(rf); }
   return out;
