@@ -114,3 +114,5 @@ Limits: the figure is a front view, so a soft or lower-set bum, back rolls and b
 ## Middle of the garment
 
 Tops and bottoms have a Middle of the garment card in the style panel. Middle width pinches or widens one band, Middle height moves that band up or down the garment, and Middle spread sets how far the change reaches. This is for a waistband that sticks out when the rest of the fit is right, and it will help with pants. Reset size and place puts it back. The garment is cut into 128 thin bands, so a strong pinch can show faint steps along the edge. It changes width only, not the fabric folds or drape.
+
+On the figure: when a top or bottom is selected, two round arrow handles sit on its sides at the middle band. Drag one sideways to pinch or widen the middle, and up or down to move the band. On a touch screen you can also pinch with two fingers across the garment: where your fingers land sets the height, and spreading or closing them sets the width. Not yet tested on a real phone or on the Galaxy Z Fold.

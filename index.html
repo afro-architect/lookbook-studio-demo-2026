@@ -128,7 +128,7 @@ h1.app-title{margin:0;font-size:26px;line-height:1.15;letter-spacing:-.01em}
 #board .piece{touch-action:pan-y}
 .pad{position:absolute;z-index:2;touch-action:none;background:transparent;-webkit-tap-highlight-color:transparent;user-select:none}
 .pad-h{width:48px;height:48px;border-radius:50%}
-#board .piece.is-sel,#board .sel-h{touch-action:none}
+#board .piece.is-sel,#board .sel-h,#board .sel-m{touch-action:none}#board .sel-m{cursor:ew-resize}
 #board{display:block;height:min(80vh,860px);width:auto;max-width:100%;aspect-ratio:3/4;background:#fff;border-radius:3px;box-shadow:0 2px 0 rgba(0,0,0,.25);touch-action:pan-y;user-select:none;-webkit-user-select:none}
 @media (max-width:860px){#board{width:min(100%,54vh);height:auto;display:block;margin:0 auto}.mat{padding:14px}}
 @media (min-width:600px) and (max-width:1180px){.app{zoom:.85}.mode-fitting #inspector{zoom:.85}}
@@ -1123,6 +1123,17 @@ function drawSelection() {
   h.setAttribute('fill', '#2F6FB5'); h.setAttribute('stroke', '#fff'); h.setAttribute('stroke-width', 2); h.style.cursor = 'nwse-resize';
   var ht = document.createElementNS('http://www.w3.org/2000/svg', 'title'); ht.textContent = 'Drag to resize'; h.appendChild(ht);
   b.appendChild(h);
+  if (/^(top|bottom)$/.test(selected)) {
+    var mi = itemByKey(selected), mp0 = mi && pieceById(mi.id);
+    if (mi && mp0) {
+      var mg = midGeom(selected, mi, mp0), ns = 'http://www.w3.org/2000/svg';
+      [bb.x, bb.x + bb.width].forEach(function (hx2, side) {
+        var hg = document.createElementNS(ns, 'g'); hg.setAttribute('class', 'sel sel-m'); hg.setAttribute('data-mid', side ? 'r' : 'l'); hg.setAttribute('transform', 'translate(' + r2(hx2) + ' ' + r2(mg.y) + ')');
+        hg.innerHTML = '<title>Drag sideways to pinch or widen the middle, up or down to move it</title><circle r="14" fill="#fff" stroke="#2F6FB5" stroke-width="3"/><path d="M-8 0 H8 M-8 0 L-4 -4 M-8 0 L-4 4 M8 0 L4 -4 M8 0 L4 4" fill="none" stroke="#2F6FB5" stroke-width="2" stroke-linecap="round"/><circle r="22" fill="transparent"/>';
+        b.appendChild(hg);
+      });
+    }
+  }
   if (toolsFor !== selected) renderSelTools();
   var it = itemByKey(selected), qo = $('#qSizeOut'); if (qo && it) qo.textContent = Math.round(it.s * 100) + '%';
   if (it) T.querySelectorAll('[data-qfill]').forEach(function (n) { n.setAttribute('aria-pressed', it.st.fill.toUpperCase() === n.dataset.qfill); });
@@ -1137,6 +1148,10 @@ function drawSelection() {
   placePads(bb, m, mr);
 }
 var COARSE = window.matchMedia && matchMedia('(pointer:coarse)').matches;
+function midGeom(key, it, p) {
+  var sl = SLOT[key], s = (p.fitW || sl.w) / p.w * it.s, sy = s * (it.sh || 1), y0 = sl.y + it.dy, d = midDef(key), wy = it.wy == null ? d.y : it.wy;
+  return {y:y0 + wy * p.h * sy, h:p.h * sy, y0:y0};
+}
 function placePads(bb, m, mr) {
   var mp = $('#movePad'), sp = $('#sizePad'); if (!COARSE || !bb) { mp.hidden = sp.hidden = true; return; }
   var a = new DOMPoint(bb.x, bb.y).matrixTransform(m), c = new DOMPoint(bb.x + bb.width + 6, bb.y + bb.height + 6).matrixTransform(m);
@@ -1283,9 +1298,16 @@ document.addEventListener('pointermove', function (e) {
     }
     if (tdrag.moved) { var gh = $('#ghost'); gh.style.left = e.clientX + 'px'; gh.style.top = e.clientY + 'px'; $('#mat').classList.toggle('over', overBoard(e.clientX, e.clientY)); }
   }
+  if (PT[e.pointerId]) { PT[e.pointerId] = {x:e.clientX, y:e.clientY}; if (pinch) pinchMove(); }
+  if (mdrag && !pinch) {
+    var q = boardPt(e.clientX, e.clientY), it2 = mdrag.it;
+    it2.wm = Math.max(0.6, Math.min(1.4, r2(mdrag.wm0 * (mdrag.half + mdrag.dir * (q.x - mdrag.sx)) / mdrag.half)));
+    it2.wy = Math.max(0, Math.min(1, r2(mdrag.wy0 + (q.y - mdrag.sy) / mdrag.h))); renderBoard();
+  }
   if (bdrag) moveBoardDrag(e);
   if (rdrag) moveResize(e);
 });
+document.addEventListener('pointercancel', function (e) { delete PT[e.pointerId]; midEnd(); });
 document.addEventListener('pointerup', function (e) {
   if (tdrag) {
     var d = tdrag; tdrag = null; $('#ghost').style.display = 'none'; $('#mat').classList.remove('over'); document.body.style.cursor = '';
@@ -1295,6 +1317,7 @@ document.addEventListener('pointerup', function (e) {
       else say('Drop it on the figure to add it.');
     }
   }
+  delete PT[e.pointerId]; if (pinch && Object.keys(PT).length < 2) midEnd(); else if (mdrag) midEnd();
   if (bdrag) endBoardDrag();
   if (rdrag) endResize();
 });
@@ -1319,7 +1342,33 @@ $('#catTabs').addEventListener('keydown', function (e) {
 
 /* ---------- moving pieces on the board ---------- */
 var bdrag = null, rdrag = null;
+var PT = {}, pinch = null, mdrag = null;
+function midItem() { var it = itemByKey(selected); return /^(top|bottom)$/.test(selected) && it ? it : null; }
+function pinchStart() {
+  var ks = Object.keys(PT), it = midItem(); if (ks.length !== 2 || !it) return;
+  var a = PT[ks[0]], c = PT[ks[1]], g = $('#board').querySelector('.piece[data-key="' + selected + '"]'), p = pieceById(it.id); if (!g || !p) return;
+  var A = boardPt(a.x, a.y), B = boardPt(c.x, c.y), mg = midGeom(selected, it, p), cy = (A.y + B.y) / 2;
+  if (Math.abs(A.x - B.x) < 20) return;
+  bdrag = null; mdrag = null;
+  if (cy < mg.y0 - 20 || cy > mg.y0 + mg.h + 20) return;
+  it.wy = Math.max(0, Math.min(1, (cy - mg.y0) / mg.h));
+  pinch = {d0:Math.abs(A.x - B.x), wm0:it.wm == null ? 1 : it.wm, ks:ks, it:it};
+}
+function pinchMove() {
+  if (!pinch) return; var a = PT[pinch.ks[0]], c = PT[pinch.ks[1]]; if (!a || !c) return;
+  var A = boardPt(a.x, a.y), B = boardPt(c.x, c.y), d = Math.max(8, Math.abs(A.x - B.x));
+  pinch.it.wm = Math.max(0.6, Math.min(1.4, r2(pinch.wm0 * d / pinch.d0))); renderBoard();
+}
+function midEnd() { if (pinch || mdrag) { pinch = null; mdrag = null; commit(); renderInspector(); if (midItem()) say('Middle width ' + Math.round((midItem().wm == null ? 1 : midItem().wm) * 100) + '%.'); } }
 $('#board').addEventListener('pointerdown', function (e) {
+  if (e.pointerType === 'touch') { PT[e.pointerId] = {x:e.clientX, y:e.clientY}; if (Object.keys(PT).length === 2) { pinchStart(); if (pinch) { e.preventDefault(); return; } } }
+  var mh = e.target.closest && e.target.closest('.sel-m');
+  if (mh && midItem()) {
+    e.preventDefault(); var mit = midItem(), mpc = pieceById(mit.id), mg0 = midGeom(selected, mit, mpc), g1 = $('#board').querySelector('.piece[data-key="' + selected + '"]'), bb1 = g1.getBBox(), pt1 = boardPt(e.clientX, e.clientY);
+    mdrag = {it:mit, sx:pt1.x, sy:pt1.y, wm0:mit.wm == null ? 1 : mit.wm, wy0:mit.wy == null ? midDef(selected).y : mit.wy, half:Math.max(20, bb1.width / 2), dir:mh.getAttribute('data-mid') === 'r' ? 1 : -1, h:mg0.h};
+    try { $('#board').setPointerCapture(e.pointerId); } catch (er) {}
+    return;
+  }
   if (e.target.getAttribute && e.target.getAttribute('data-handle') && selected) {
     e.preventDefault(); var it0 = itemByKey(selected), g0 = $('#board').querySelector('.piece[data-key="' + selected + '"]'); if (!it0 || !g0) return;
     var b0 = g0.getBBox(), det = selected.indexOf('d:') === 0, ax = b0.x + b0.width / 2, ay = det ? b0.y + b0.height / 2 : b0.y, pt0 = boardPt(e.clientX, e.clientY);
