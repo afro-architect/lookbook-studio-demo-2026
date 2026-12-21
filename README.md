@@ -19,7 +19,7 @@ Lookbook Studio is inspired by *Survival of the Thickest*, the Netflix comedy co
 
 ## The working spaces
 
-Six are working now. Fit check is third in the bar and is a first photo-only version.
+Six are working now. Fit check is third in the bar and works on photos only.
 
 1. **Lookbook.** Lay out pages from panels. Drop pictures and words into panels, size them, link pages together, and preview the buttons.
 2. **Garment planner.** Questions about who the garment is for, where they will wear it, and what they will do in it, checked against the pieces in the look.
@@ -39,36 +39,51 @@ Your work saves by itself in your browser, on your device. Clearing browser data
 - **Undo and redo.** The Undo and Redo buttons at the top of the left panel cover the figure, board, lookbook pages, saved looks and planner answers. After a reset or a deleted upload, a bar offers Undo for 10 seconds. A reload clears that, so save a copy first if you might want the work back.
 - **Reset a section.** Lookbook pages, Garment planner answers, Fitting room, Technical pages, Detail library pictures, or your uploaded pictures and pieces, each with a clear note of what it removes and a chance to save a copy first. There is also a reset for everything.
 
-## Fit check (first version, photos only)
+## Fit check (photos only)
 
-Fit check is the third toggle in the bar. This first version works on one photo at a time. It is an early test, not a finished tool.
+Fit check is the third toggle in the bar. It works on one photo at a time. It is an early tool that suggests, and you decide.
 
 How it works:
 
-1. Tap "Download and turn on". This fetches a picture-reading model of about 155 MB. It is opt-in, so nothing downloads until you tap.
-2. Pick a photo from your device.
-3. Tick the Detail library words you want it to look for (up to 20).
-4. It lists suggestions marked Likely or Possible, with the Detail library picture beside each when one exists. Tap Accept or Reject on each. Accepted ones get a numbered red box on the photo, and you can save the photo with those marks.
+1. Tap "Download and turn on". This is about 140 MB, so nothing downloads until you tap.
+2. Pick a photo of one person, then tap "Check this photo".
+3. For the neckline, the sleeves and the legs or skirt, it lists three choices with the closest first. Tap the one you see, or "None of these". It says "Not sure" when no choice stands out, and "Could not see this area" when it cannot find it.
+4. You can save the photo with your choices marked.
 
-Nothing is uploaded or saved. The model runs in the browser on your device.
+The photo is read in your browser. It is not uploaded or saved. The model files come from Google, Hugging Face and jsDelivr, so those services see a normal download request.
 
-What it does not do yet: compare against your Garment planner notes, use a live camera, or learn from your Accept and Reject choices.
+What is inside: Google MediaPipe finds the clothes and the body pose, and Marqo FashionSigLIP compares each area with short text descriptions. Both are Apache 2.0.
 
-Plan order: preload vectors first, then photos (this step), then planner comparison, then live camera.
+It does not check other details (pleats, peplums, wraps and so on), compare with your Garment planner notes, use a live camera, or learn from your taps.
 
-### Tests so far, and the misses
+Plan order: preload vectors first, then photos (this step), then planner comparison, then live camera. The text descriptions are preloaded as vectors inside the page.
 
-Tested in headless Chrome on a computer, with 8 photos: 7 of darker-skinned people from Pexels and 1 of a light-skinned person from Wikimedia Commons. This is a small, informal test. It is not the wide skin-tone and busy-room testing this needs before it is shipped.
+### What was tried
 
-- The model loaded and ran in the sandbox. No page errors.
-- Boxes are rough. They cover most of the torso, not the one detail named. A box for "Halter" on a puffer jacket with an orange turtleneck covered the jacket and top.
-- Labels are often wrong. An off-shoulder puff-sleeve top (dark skin) got Bustier, Banded waist and Halter, but never puff sleeve or off-shoulder. A halter dress on the light-skinned photo got Bustier as its top guess. The puffer jacket got Halter, Off-shoulder and Deep V marked Likely, which are wrong.
-- Likely and Possible are not calibrated. A Likely label should not be trusted.
-- Close-up face photos give little to work with.
-- The Detail library art is linework and photos are fabric, so the match is by name only. Most terms have no library picture yet.
-- Not tested: phone or tablet touch, Galaxy Z Fold, the phone camera, many more skin tones, busy rooms, plus-size bodies, live camera.
+1. First try: OWL-ViT, an open object finder, searching for Detail library words. It failed. Boxes covered most of the torso and labels were often wrong. An off-shoulder puff-sleeve top never got "off-shoulder" or "puff sleeve". A puffer jacket got "Halter". OWL-ViT is also built on OpenAI's CLIP design.
+2. A popular clothing cutout model (SegFormer clothes) was ruled out because its license is research and non-commercial only.
+3. Current: find the person and clothes first, then compare each area with a short list. Much better.
 
-Because suggestions are weak, treat them as a prompt to look again, never as a result.
+### Test results
+
+23 photos from Pexels and Wikimedia Commons: 22 of darker-skinned people and 1 of a light-skinned person. They include markets, a shop aisle, studio shots and several plus-size people. Correct answers were written down before the models ran. 9 photos were used to choose settings. The other 14 were held back, and their results are below (headless Chrome on a computer).
+
+| Area | Area found | First choice right | In top three |
+|---|---|---|---|
+| Neckline | 12 of 13 | 8 of 12 | 10 of 12 |
+| Sleeves | 12 of 14 | 12 of 12 | 12 of 12 |
+| Legs or skirt | 5 of 7 | 5 of 5 | 5 of 5 |
+
+On the 9 setting photos the sleeve first choice was right only 4 of 7 times (top three: 7 of 7), so sleeves will not always be this good.
+
+Misses seen:
+
+- A keyhole-neck close-up, a small person among baskets and a seated woman in a long draped dress got nothing for one or more areas.
+- Keyhole was suggested for a round neck under a patterned robe.
+- A puffer jacket sleeve was called "Statement sleeve".
+- It can offer a legs or skirt guess when the legs are mostly hidden.
+
+Limits: this is a small test done by the builder, not by wearers. With one light-skin photo, it cannot compare results across skin tones. Google's own testing of the clothes finder scored lower on the darkest skin tones (Monk 9 and 10) than on others. Not tested: a real phone or tablet, Galaxy Z Fold, touch, the phone camera, men's clothing, children or live camera.
 
 ## Garment library and linework
 

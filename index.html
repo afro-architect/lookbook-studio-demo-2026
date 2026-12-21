@@ -326,7 +326,7 @@ textarea:focus{border-color:var(--blue);outline:none}
 .term-add{aspect-ratio:1;border:2px dashed #9A9AA3;border-radius:6px;background:var(--soft);font-size:20px;font-weight:700;color:var(--muted);cursor:pointer}
 .term-add:hover{border-color:var(--ink);color:var(--ink)}
 
-.fc-cv{margin:10px 0}.fc-cv canvas{max-width:100%;height:auto;border-radius:8px;border:2px solid var(--line);display:block}.fc-terms{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.fc-chip{border:2px solid var(--line);border-radius:999px;padding:4px 10px;font-size:14px;cursor:pointer;background:var(--paper)}.fc-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}.fc-nm{flex:1 1 200px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fc-ref{width:44px;height:56px;object-fit:contain;background:#fff;border-radius:4px;border:1px solid var(--line)}
+.fc-cv{margin:10px 0}.fc-cv canvas{max-width:100%;max-height:70vh;width:auto;height:auto;border-radius:8px;border:2px solid var(--line);display:block}.fc-fam{padding:10px 0;border-top:1px solid var(--line)}.fc-row{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}.fc-opt{display:inline-flex;align-items:center;gap:8px;min-height:44px}.fc-ref{width:32px;height:40px;object-fit:contain;background:#fff;border-radius:4px;border:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -3552,93 +3552,165 @@ load(); fixLooks(); lbState(); lastSnap = snap(); updUndo();
 setMode('lookbook', true);
 renderAll();
 /* ================= Fit check: suggest garment details in a photo ================= */
-/* A photo you pick is read on this device by an open-ended object finder (OWL-ViT through Transformers.js). Nothing is uploaded. It suggests; you accept or reject. */
-var FC_LIB = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3', FC_MODEL = 'Xenova/owlvit-base-patch32';
-var FCP = {'Peplum':'a peplum', 'Halter':'a halter neckline', 'Sweetheart neckline':'a sweetheart neckline', 'Deep V':'a deep v neckline', 'Keyhole':'a keyhole cutout', 'Off-shoulder':'an off-shoulder neckline', 'One-shoulder':'a one-shoulder neckline',
-  'Statement sleeve':'a puffy sleeve', 'Balloon sleeve':'a balloon sleeve', 'Cap sleeve':'a cap sleeve', 'Long sleeve':'a long sleeve', 'Pleats':'pleats', 'Gathered':'gathered fabric', 'Wrap':'a wrap front', 'Drape':'draped fabric', 'Bustier':'a bustier top', 'Wide leg':'wide leg trousers', 'Slim leg':'slim trousers', 'Shorts':'shorts', 'Pencil':'a pencil skirt', 'Maxi':'a maxi skirt', 'Mermaid flare':'a flared skirt', 'Harem':'harem pants', 'Banded waist':'a waistband', 'Tailored':'a tailored jacket'};
-var fc = {status:'idle', mod:null, pipe:null, img:null, cv:null, res:[], pick:null};
-function fcOn() { try { return localStorage.getItem('lb.fitcheck') === 'on'; } catch (e) { return false; } }
-function fcTerms() { return allTerms().filter(function (t) { return t !== 'Unsorted'; }); }
-function fcPrompt(t) { return FCP[t] || t.toLowerCase(); }
+/* A photo you pick is read on this device. Google MediaPipe (Apache 2.0) finds the clothes and the pose, and Marqo FashionSigLIP (Apache 2.0)
+   compares each garment area with a short list of details. Nothing is uploaded. It suggests; you choose. */
+var FC_MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0', FC_ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
+var FC_MODELS = {
+  seg:'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/1/selfie_multiclass_256x256.tflite',
+  pose:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
+  match:'https://huggingface.co/Marqo/marqo-fashionSigLIP/resolve/c56244cc94f92419e8369fa71efdaf403b124ce8/onnx/vision_model_quantized.onnx'
+};
+/* [key, name shown, Detail library term whose picture to show] in the same order as FC_EMB */
+var FC_FAM = [
+  ['neck', 'Neckline', [['offshoulder','Off-shoulder','Off-shoulder'],['halter','Halter','Halter'],['v','Deep V','Deep V'],['scoop','Scoop neck'],['crew','Crew or round neck'],['high','High neck'],['strapless','Strapless'],['collar','Collar'],['oneshoulder','One-shoulder','One-shoulder'],['sweetheart','Sweetheart neckline','Sweetheart neckline'],['keyhole','Keyhole','Keyhole']]],
+  ['sleeve', 'Sleeves', [['sleeveless','Sleeveless'],['short','Short sleeve'],['long','Long sleeve','Long sleeve'],['puff','Statement sleeve','Statement sleeve']]],
+  ['lower', 'Legs or skirt', [['slim','Slim leg','Slim leg'],['wide','Wide leg','Wide leg'],['shorts','Shorts','Shorts'],['skirt','Knee-length skirt or dress'],['maxi','Maxi','Maxi']]]
+];
+/* Text descriptions of the choices above, turned into numbers ahead of time (768 per choice, one byte each) so no text model has to be downloaded */
+var FC_EMB = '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';
+var fc = {status:'idle', img:null, res:null, got:0};
+function fcVectors() {
+  var bin = atob(FC_EMB), out = {}, at = 0;
+  FC_FAM.forEach(function (f) { out[f[0]] = f[2].map(function () {
+    var v = new Float32Array(768), n = 0, i; for (i = 0; i < 768; i++) { var x = bin.charCodeAt(at++); if (x > 127) x -= 256; v[i] = x; n += x * x; }
+    n = Math.sqrt(n); for (i = 0; i < 768; i++) v[i] /= n; return v;
+  }); });
+  return out;
+}
+/* Download once, then keep a copy in the browser */
+async function fcFetch(url) {
+  var store = null; try { store = await caches.open('lb-fitcheck-v1'); var hit = await store.match(url); if (hit) return new Uint8Array(await hit.arrayBuffer()); } catch (e) {}
+  var r = await fetch(url); if (!r.ok) throw new Error('download failed, ' + r.status);
+  var rd = r.body.getReader(), parts = [], n = 0;
+  for (;;) { var c = await rd.read(); if (c.done) break; parts.push(c.value); n += c.value.length; fc.got += c.value.length; var p = $('#fcProg'); if (p) p.textContent = Math.round(fc.got / 1e6) + ' MB received so far.'; }
+  var all = new Uint8Array(n), o = 0; parts.forEach(function (x) { all.set(x, o); o += x.length; });
+  try { if (store) await store.put(url, new Response(all)); } catch (e) {}
+  return all;
+}
 function fcLoad() {
   if (fc.status === 'loading' || fc.status === 'ready') return;
-  fc.status = 'loading'; fcRender();
+  fc.status = 'loading'; fc.got = 0; fcRender();
   (async function () {
     try {
-      fc.mod = await import(/* webpackIgnore: true */ FC_LIB);
-      try { fc.mod.env.backends.onnx.wasm.proxy = true; } catch (e) {}
-      fc.pipe = await fc.mod.pipeline('zero-shot-object-detection', FC_MODEL, {device:'wasm', dtype:'q8'});
-      fc.status = 'ready'; try { localStorage.setItem('lb.fitcheck', 'on'); } catch (e) {}
+      var mp = await import(/* webpackIgnore: true */ FC_MP + '/vision_bundle.mjs'), files = await mp.FilesetResolver.forVisionTasks(FC_MP + '/wasm');
+      fc.seg = await mp.ImageSegmenter.createFromOptions(files, {baseOptions:{modelAssetBuffer:await fcFetch(FC_MODELS.seg), delegate:'CPU'}, runningMode:'IMAGE', outputCategoryMask:true, outputConfidenceMasks:false});
+      fc.pose = await mp.PoseLandmarker.createFromOptions(files, {baseOptions:{modelAssetBuffer:await fcFetch(FC_MODELS.pose), delegate:'CPU'}, runningMode:'IMAGE', numPoses:1});
+      var bytes = await fcFetch(FC_MODELS.match);
+      fc.ort = await import(/* webpackIgnore: true */ FC_ORT + 'ort.wasm.min.mjs'); fc.ort.env.wasm.wasmPaths = FC_ORT;
+      fc.sess = await fc.ort.InferenceSession.create(bytes, {executionProviders:['wasm']});
+      fc.vec = fcVectors(); fc.status = 'ready';
     } catch (e) { fc.status = 'failed'; fc.err = String(e && e.message || e).slice(0, 120); }
     fcRender();
   })();
 }
-function fcDraw() {
-  var cv = $('#fcCanvas'); if (!cv || !fc.img) return;
-  var W = Math.min(720, fc.img.naturalWidth), s = W / fc.img.naturalWidth, H = Math.round(fc.img.naturalHeight * s);
-  cv.width = W; cv.height = H; var g = cv.getContext('2d'); g.drawImage(fc.img, 0, 0, W, H);
-  var n = 0;
-  fc.res.forEach(function (r) {
-    if (r.ok !== true) return; n++;
-    var b = r.box, x = b[0] * W, y = b[1] * H, w = (b[2] - b[0]) * W, h = (b[3] - b[1]) * H;
-    g.lineWidth = 4; g.strokeStyle = '#fff'; g.strokeRect(x, y, w, h); g.lineWidth = 2.5; g.strokeStyle = '#B3261E'; g.strokeRect(x, y, w, h);
-    g.fillStyle = '#B3261E'; g.beginPath(); g.arc(x + 14, y + 14, 13, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '700 15px sans-serif'; g.textAlign = 'center'; g.fillText(String(n), x + 14, y + 20);
-  });
+/* Where to look for each garment area, from the pose points */
+function fcBoxes(P, W, H) {
+  function pt(i) { return [P[i].x * W, P[i].y * H]; }
+  function vis(i) { return P[i].visibility > 0.5 && P[i].y > -0.02 && P[i].y < 1.02; }
+  function dist(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); }
+  function span(ids) { var p = ids.map(pt), xs = p.map(function (q) { return q[0]; }), ys = p.map(function (q) { return q[1]; }); return [Math.min.apply(0, xs), Math.min.apply(0, ys), Math.max.apply(0, xs), Math.max.apply(0, ys)]; }
+  var ls = pt(11), rs = pt(12), mid = [(ls[0] + rs[0]) / 2, (ls[1] + rs[1]) / 2], a = pt(23), b = pt(24);
+  var sw = Math.max(dist(ls, rs), dist([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], mid) * 0.55), out = {};
+  if (vis(11) || vis(12)) {
+    out.neck = [mid[0] - sw * 0.75, mid[1] - sw * 0.55, mid[0] + sw * 0.75, mid[1] + sw * 0.8];
+    var s = span([11, 12].concat([13, 14, 15, 16].filter(vis)));
+    out.sleeve = [s[0] - sw * 0.3, s[1] - sw * 0.35, s[2] + sw * 0.3, Math.max(s[3], mid[1] + sw) + sw * 0.15];
+  }
+  if (vis(25) || vis(26)) { var l = span([23, 24, 25, 26, 27, 28].filter(function (i) { return P[i].visibility > 0.3; })); out.lower = [l[0] - sw * 0.5, l[1] - sw * 0.2, l[2] + sw * 0.5, l[3] + sw * 0.15]; }
+  return out;
+}
+async function fcMatch(src, x, y, w, h, fam) {
+  var side = Math.max(w, h), sq = document.createElement('canvas'); sq.width = sq.height = 224;
+  var g = sq.getContext('2d', {willReadFrequently:true}), k = 224 / side; g.fillStyle = '#eeeeee'; g.fillRect(0, 0, 224, 224); g.imageSmoothingQuality = 'high';
+  g.drawImage(src, x, y, w, h, (side - w) / 2 * k, (side - h) / 2 * k, w * k, h * k);
+  var d = g.getImageData(0, 0, 224, 224).data, t = new Float32Array(3 * 224 * 224), i, c;
+  for (i = 0; i < 50176; i++) for (c = 0; c < 3; c++) t[c * 50176 + i] = d[i * 4 + c] / 127.5 - 1;
+  var feed = {}; feed[fc.sess.inputNames[0]] = new fc.ort.Tensor('float32', t, [1, 3, 224, 224]);
+  var out = await fc.sess.run(feed), v = out[fc.sess.outputNames[fc.sess.outputNames.length - 1]].data, n = 0;
+  for (i = 0; i < 768; i++) n += v[i] * v[i]; n = Math.sqrt(n);
+  var z = fc.vec[fam].map(function (e) { var s = 0; for (var j = 0; j < 768; j++) s += e[j] * v[j]; return s / n * 100; });
+  var top = Math.max.apply(0, z), p = z.map(function (s) { return Math.exp(s - top); }), sum = p.reduce(function (a, b) { return a + b; }, 0);
+  return p.map(function (q, ix) { return [ix, q / sum]; }).sort(function (a, b) { return b[1] - a[1]; });
 }
 async function fcRun() {
-  if (fc.status !== 'ready' || !fc.img) return;
-  var terms = [].slice.call(document.querySelectorAll('#fcTerms input:checked')).map(function (i) { return i.value; }).slice(0, 20);
-  if (!terms.length) { say('Pick at least one detail to look for.'); return; }
-  fc.busy = true; fc.res = []; fcRender();
+  if (fc.status !== 'ready' || !fc.img || fc.busy) return;
+  var photo = fc.img; fc.busy = true; fc.res = null; fc.err = ''; fcRender();
   try {
-    var cv = document.createElement('canvas'), W = Math.min(768, fc.img.naturalWidth), H = Math.round(fc.img.naturalHeight * W / fc.img.naturalWidth); cv.width = W; cv.height = H; cv.getContext('2d').drawImage(fc.img, 0, 0, W, H);
-    var labels = terms.map(fcPrompt), out = await fc.pipe(fc.mod.RawImage.fromCanvas(cv), labels, {threshold:0.04, topk:40, percentage:true}), per = {};
-    out.sort(function (a, b) { return b.score - a.score; });
-    out.forEach(function (r) { var t = terms[labels.indexOf(r.label)]; if (!t) return; per[t] = (per[t] || 0) + 1; if (per[t] > 2) return; fc.res.push({term:t, score:r.score, box:[r.box.xmin, r.box.ymin, r.box.xmax, r.box.ymax], ok:null}); });
-    fc.res = fc.res.slice(0, 14);
-  } catch (e) { fc.err = 'The finder could not read this photo.'; }
-  fc.busy = false; fcRender(); fcDraw(); say(fc.res.length ? fc.res.length + ' suggestions. Accept or reject each one.' : 'Nothing found for those details. Try a clearer photo or other details.');
+    await new Promise(function (ok) { setTimeout(ok, 60); });
+    var k = Math.min(1, 1024 / Math.max(photo.naturalWidth, photo.naturalHeight)), W = Math.round(photo.naturalWidth * k), H = Math.round(photo.naturalHeight * k);
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.getContext('2d').drawImage(photo, 0, 0, W, H);
+    var sr = fc.seg.segment(cv), mask = new Uint8Array(sr.categoryMask.getAsUint8Array()), mw = sr.categoryMask.width, mh = sr.categoryMask.height; sr.close();
+    var P = fc.pose.detect(cv).landmarks[0], boxes = P ? fcBoxes(P, W, H) : {}, res = [];
+    for (var f = 0; f < FC_FAM.length; f++) {
+      var key = FC_FAM[f][0], b = boxes[key], row = {fam:f, rank:null, pick:null}; res.push(row); if (!b) continue;
+      var x0 = Math.max(0, Math.floor(b[0])), y0 = Math.max(0, Math.floor(b[1])), x1 = Math.min(W, Math.floor(b[2])), y1 = Math.min(H, Math.floor(b[3]));
+      if (x1 - x0 < 24 || y1 - y0 < 24) continue;
+      var cloth = 0, all = 0; for (var y = y0; y < y1; y += 2) for (var x = x0; x < x1; x += 2) { all++; if (mask[Math.floor(y * mh / H) * mw + Math.floor(x * mw / W)] === 4) cloth++; }
+      if (cloth / all < 0.04) continue;
+      await new Promise(function (ok) { setTimeout(ok, 30); });
+      row.rank = (await fcMatch(cv, x0, y0, x1 - x0, y1 - y0, key)).slice(0, 3); row.box = [x0 / W, y0 / H, x1 / W, y1 / H];
+    }
+    if (photo === fc.img) fc.res = res;
+  } catch (e) { fc.err = 'The finder could not read this photo. ' + String(e && e.message || e).slice(0, 100); }
+  fc.busy = false; fcRender();
+  if (fc.res) say(fc.res.some(function (r) { return r.rank; }) ? 'Suggestions are ready. Tap the one that matches.' : 'No clothed person found. Try a clearer photo that shows the shoulders.');
+}
+function fcDraw() {
+  var cv = $('#fcCanvas'); if (!cv || !fc.img) return;
+  var W = Math.min(720, fc.img.naturalWidth), H = Math.round(fc.img.naturalHeight * W / fc.img.naturalWidth);
+  cv.width = W; cv.height = H; var g = cv.getContext('2d'); g.drawImage(fc.img, 0, 0, W, H);
+  var used = [], tags = [];
+  (fc.res || []).forEach(function (r) {
+    if (!r.rank || r.pick === null || r.pick < 0) return;
+    var b = r.box, x = b[0] * W, y = b[1] * H, w = (b[2] - b[0]) * W, h = (b[3] - b[1]) * H, fs = Math.max(13, Math.round(W / 40)), label = FC_FAM[r.fam][2][r.pick][1];
+    g.lineWidth = 4; g.strokeStyle = '#fff'; g.strokeRect(x, y, w, h); g.lineWidth = 2; g.strokeStyle = '#B3261E'; g.strokeRect(x, y, w, h);
+    g.font = '700 ' + fs + 'px sans-serif'; g.textAlign = 'left'; var tw = g.measureText(label).width + 12;
+    var ly = y; while (used.some(function (u) { return x < u[0] + u[2] && x + tw > u[0] && ly < u[1] + fs + 12 && ly + fs + 12 > u[1]; })) ly += fs + 12;
+    used.push([x, ly, tw]); tags.push([label, x, ly, tw, fs]);
+  });
+  tags.forEach(function (t) { g.font = '700 ' + t[4] + 'px sans-serif'; g.fillStyle = '#B3261E'; g.fillRect(t[1], t[2], t[3], t[4] + 10); g.fillStyle = '#fff'; g.fillText(t[0], t[1] + 6, t[2] + t[4] + 2); });
 }
 function fcRender() {
-  var P = $('#fcPanel'); if (!P) return; var keep = fc.sel ? fc.sel.slice() : null; P.innerHTML = '';
+  var P = $('#fcPanel'); if (!P) return; P.innerHTML = '';
   var h = el('div', 'plan-head'); h.appendChild(el('h2', '', 'Fit check'));
-  h.appendChild(el('p', 'help', 'Pick a photo of clothes and the tool suggests which details from your Detail library it can see, and where. You accept or reject each one. The photo is read on this device and is never uploaded or saved.'));
+  h.appendChild(el('p', 'help', 'Pick a photo of one person and the tool suggests the neckline, sleeves and legs or skirt. You choose what is right. The photo is read on this device and is never uploaded or saved.'));
   P.appendChild(h);
   var c1 = el('div', 'card'); c1.appendChild(el('h3', '', '1. Turn on the finder'));
-  if (fc.status === 'ready') c1.appendChild(el('p', 'help small', 'Ready. It stays downloaded in this browser.'));
-  else if (fc.status === 'loading') c1.appendChild(el('p', 'help small', 'Downloading and starting the finder. The first time this can take a few minutes on a phone. You can keep using the other tabs.'));
-  else { c1.appendChild(el('p', 'help small', fc.status === 'failed' ? 'The finder did not start (' + (fc.err || 'no connection') + '). Check your connection and try again.' : 'The finder is a large file, about 155 MB, so it stays off until you ask. It downloads once and then your browser keeps it.')); var lb2 = el('button', 'btn send', fc.status === 'failed' ? 'Try again' : 'Download and turn on'); lb2.id = 'fcLoad'; c1.appendChild(lb2); }
+  if (fc.status === 'ready') c1.appendChild(el('p', 'help small', 'Ready.'));
+  else if (fc.status === 'loading') { c1.appendChild(el('p', 'help small', 'Downloading and starting the finder. The first time this can take a few minutes on a phone.')); var pr = el('p', 'help small', ''); pr.id = 'fcProg'; c1.appendChild(pr); }
+  else { c1.appendChild(el('p', 'help small', fc.status === 'failed' ? 'The finder did not start (' + (fc.err || 'no connection') + '). Check your connection and try again.' : 'The finder is a large download, about 140 MB, so it stays off until you ask. Your browser can keep it for next time.')); var lb2 = el('button', 'btn send', fc.status === 'failed' ? 'Try again' : 'Download and turn on'); lb2.id = 'fcLoad'; c1.appendChild(lb2); }
   P.appendChild(c1);
   var c2 = el('div', 'card'); c2.appendChild(el('h3', '', '2. Pick a photo'));
+  c2.appendChild(el('p', 'help small', 'Best results: one person, facing the camera, with shoulders in view. Show the knees to check legs or a skirt.'));
   var pb = el('button', 'btn', fc.img ? 'Pick a different photo' : 'Pick a photo'); pb.id = 'fcPick'; c2.appendChild(pb);
-  var cvw = el('div', 'fc-cv'); var cv = el('canvas'); cv.id = 'fcCanvas'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Your photo with the accepted details marked'); cvw.appendChild(cv); if (!fc.img) cvw.hidden = true; c2.appendChild(cvw); P.appendChild(c2);
-  var c3 = el('div', 'card'); c3.appendChild(el('h3', '', '3. Details to look for'));
-  c3.appendChild(el('p', 'help small', 'These are your Detail library terms. Fewer details means a faster and clearer search. Up to 20 at a time.'));
-  var tw = el('div', 'fc-terms'); tw.id = 'fcTerms'; var have = {}; Object.keys(MEDIA).forEach(function (k) { if (MEDIA[k].kind === 'det') have[MEDIA[k].term] = 1; });
-  fcTerms().forEach(function (t, i) { var l = el('label', 'fc-chip'); var cb = el('input'); cb.type = 'checkbox'; cb.value = t; cb.checked = keep ? keep.indexOf(t) >= 0 : (!!have[t] || i < 8); l.appendChild(cb); l.appendChild(document.createTextNode(' ' + t)); tw.appendChild(l); });
-  c3.appendChild(tw);
-  var go = el('button', 'btn send', fc.busy ? 'Looking...' : 'Look for these details'); go.id = 'fcGo'; go.disabled = fc.status !== 'ready' || !fc.img || fc.busy; c3.appendChild(go);
-  if (fc.status !== 'ready' || !fc.img) c3.appendChild(el('p', 'help small', fc.status !== 'ready' ? 'Turn on the finder first.' : 'Pick a photo first.'));
-  P.appendChild(c3);
+  var cvw = el('div', 'fc-cv'); var cv = el('canvas'); cv.id = 'fcCanvas'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Your photo with the details you chose marked'); cvw.appendChild(cv); if (!fc.img) cvw.hidden = true; c2.appendChild(cvw);
+  var go = el('button', 'btn send', fc.busy ? 'Looking...' : 'Check this photo'); go.id = 'fcGo'; go.disabled = fc.status !== 'ready' || !fc.img || !!fc.busy; c2.appendChild(go);
+  if (fc.status !== 'ready' || !fc.img) c2.appendChild(el('p', 'help small', fc.status !== 'ready' ? 'Turn on the finder first.' : 'Pick a photo first.'));
+  P.appendChild(c2);
   if (fc.err && fc.status === 'ready') P.appendChild(el('p', 'help', fc.err));
-  if (fc.res.length || (fc.img && !fc.busy && fc.ran)) {
-    var c4 = el('div', 'card'); c4.appendChild(el('h3', '', '4. Suggestions'));
-    c4.appendChild(el('p', 'help small', 'The words Likely and Possible come from how sure the finder is. They are rough and have not been tested across skin tones and lighting, so treat every one as a guess to check with your own eyes.'));
+  if (fc.res) {
+    var c3 = el('div', 'card'); c3.appendChild(el('h3', '', '3. Suggestions'));
+    c3.appendChild(el('p', 'help small', 'The closest match is listed first. It can be wrong, even when it does not say Not sure. Tap the one you see, or None of these.'));
     fc.res.forEach(function (r, i) {
-      var row = el('div', 'fc-row'); var nm = el('div', 'fc-nm'); nm.appendChild(el('b', '', r.term)); nm.appendChild(el('span', 'help small', ' ' + (r.score >= 0.15 ? 'Likely' : 'Possible')));
-      var d = null; Object.keys(MEDIA).forEach(function (k) { if (!d && MEDIA[k].kind === 'det' && MEDIA[k].term === r.term) d = MEDIA[k].src; });
-      if (d) { var im = el('img', 'fc-ref'); im.src = d; im.alt = 'Your library picture for ' + r.term; nm.appendChild(im); } else nm.appendChild(el('span', 'help small', ' No library picture yet'));
-      row.appendChild(nm);
-      var a = el('button', 'btn small' + (r.ok === true ? ' send' : ' quiet'), r.ok === true ? 'Accepted' : 'Accept'); a.dataset.fcOk = i; a.setAttribute('aria-pressed', r.ok === true);
-      var x = el('button', 'btn small quiet', r.ok === false ? 'Rejected' : 'Reject'); x.dataset.fcNo = i; x.setAttribute('aria-pressed', r.ok === false);
-      row.appendChild(a); row.appendChild(x); c4.appendChild(row);
+      var F = FC_FAM[r.fam], row = el('div', 'fc-fam'); row.dataset.fam = F[0];
+      row.appendChild(el('b', '', F[1])); row.appendChild(el('span', 'help small', !r.rank ? ' Could not see this area.' : r.rank[0][1] < 0.5 ? ' Not sure. Closest guesses:' : ' Best guess first:'));
+      if (r.rank) {
+        var line = el('div', 'fc-row');
+        r.rank.forEach(function (c) {
+          var o = F[2][c[0]], on = r.pick === c[0], bt = el('button', 'btn small fc-opt' + (on ? ' send' : ' quiet')); bt.dataset.fcRow = i; bt.dataset.fcOpt = c[0]; bt.setAttribute('aria-pressed', on);
+          var d = null; if (o[2]) Object.keys(MEDIA).forEach(function (k) { if (!d && MEDIA[k].kind === 'det' && MEDIA[k].term === o[2]) d = MEDIA[k].src; });
+          if (d) { var im = el('img', 'fc-ref'); im.src = d; im.alt = ''; bt.appendChild(im); }
+          bt.appendChild(document.createTextNode(o[1])); line.appendChild(bt);
+        });
+        var none = el('button', 'btn small' + (r.pick === -1 ? ' send' : ' quiet'), 'None of these'); none.dataset.fcRow = i; none.dataset.fcOpt = -1; none.setAttribute('aria-pressed', r.pick === -1); line.appendChild(none); row.appendChild(line);
+      }
+      c3.appendChild(row);
     });
-    if (!fc.res.length) c4.appendChild(el('p', 'help', 'Nothing found for those details. Try a clearer photo, a closer photo, or other details.'));
-    var sv = el('button', 'btn quiet', 'Save the photo with my accepted marks'); sv.id = 'fcSave'; c4.appendChild(sv);
-    P.appendChild(c4);
+    var sv = el('button', 'btn quiet', 'Save the photo with my choices'); sv.id = 'fcSave'; c3.appendChild(sv);
+    P.appendChild(c3);
   }
   var c5 = el('div', 'card'); c5.appendChild(el('h3', '', 'What this does not do yet'));
-  c5.appendChild(el('p', 'help small', 'It does not compare with your Garment planner notes yet, it does not use a live camera, and it does not measure a body. It was built to be tested first on photos. It has not yet been checked across a wide range of skin tones, fabrics and rooms, so do not rely on it. When it is wrong, it can mistake skin, hair or a background for a garment detail.'));
+  c5.appendChild(el('p', 'help small', 'It only checks the neckline, sleeves and legs or skirt, not details like pleats, peplums or wraps. It does not compare with your Garment planner notes, use a live camera or measure a body. It has had a small test, so do not rely on it. The part that finds clothes scored lower on the darkest skin tones in its maker\'s own testing.'));
   P.appendChild(c5);
   fcDraw();
 }
@@ -3647,20 +3719,18 @@ function fcRender() {
   var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.hidden = true; f.id = 'fcFile'; document.body.appendChild(f);
   f.addEventListener('change', function () {
     var file = f.files && f.files[0]; if (!file) return; var u = URL.createObjectURL(file), im = new Image();
-    im.onload = function () { fc.img = im; fc.res = []; fc.ran = false; fc.err = ''; fc.sel = [].slice.call(document.querySelectorAll('#fcTerms input:checked')).map(function (i) { return i.value; }); fcRender(); say('Photo ready.'); };
+    im.onload = function () { fc.img = im; fc.res = null; fc.err = ''; fcRender(); say('Photo ready.'); };
     im.onerror = function () { fc.err = 'That file could not be opened as a picture.'; fcRender(); }; im.src = u; f.value = '';
   });
   P.addEventListener('click', function (e) {
     var t = e.target;
     if (t.closest('#fcLoad')) { fcLoad(); return; }
-    if (t.closest('#fcPick')) { fc.sel = [].slice.call(document.querySelectorAll('#fcTerms input:checked')).map(function (i) { return i.value; }); f.click(); return; }
-    if (t.closest('#fcGo')) { fc.sel = [].slice.call(document.querySelectorAll('#fcTerms input:checked')).map(function (i) { return i.value; }); fc.ran = true; fcRun(); return; }
-    var ok = t.closest('[data-fc-ok]'), no = t.closest('[data-fc-no]');
-    if (ok || no) { var i = +(ok || no).dataset[ok ? 'fcOk' : 'fcNo']; fc.sel = [].slice.call(document.querySelectorAll('#fcTerms input:checked')).map(function (x) { return x.value; }); fc.res[i].ok = ok ? (fc.res[i].ok === true ? null : true) : (fc.res[i].ok === false ? null : false); fcRender(); return; }
-    if (t.closest('#fcSave')) { var cv = $('#fcCanvas'); if (!cv) return; cv.toBlob(function (b) { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'fit-check-photo.png'; document.body.appendChild(a); a.click(); a.remove(); }); say('Saved. The photo only goes to your downloads.'); }
+    if (t.closest('#fcPick')) { f.click(); return; }
+    if (t.closest('#fcGo')) { fcRun(); return; }
+    var o = t.closest('[data-fc-opt]');
+    if (o) { var r = fc.res[+o.dataset.fcRow], v = +o.dataset.fcOpt; r.pick = r.pick === v ? null : v; var y = window.scrollY; fcRender(); window.scrollTo(0, y); return; }
+    if (t.closest('#fcSave')) { var cv = $('#fcCanvas'); if (!cv) return; cv.toBlob(function (b) { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'fit-check-photo.png'; document.body.appendChild(a); a.click(); a.remove(); }); say('Saved to your downloads.'); }
   });
-  P.addEventListener('change', function (e) { if (e.target.closest('#fcTerms')) fc.sel = [].slice.call(document.querySelectorAll('#fcTerms input:checked')).map(function (i) { return i.value; }); });
-  if (fcOn()) fc.status = 'idle';
 })();
 })();
 
