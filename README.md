@@ -95,6 +95,29 @@ Misses seen:
 
 Limits: this is a small test done by the builder, not by wearers. With one light-skin photo, it cannot compare results across skin tones. Google's own testing of the clothes finder scored lower on the darkest skin tones (Monk 9 and 10) than on others. Not tested: a real phone or tablet, Galaxy Z Fold, touch, the phone camera, men's clothing, children or live camera.
 
+## What we'd like to test
+
+This is a working plan, not an established protocol. We haven't run these steps with participants, and they may change. The 23-photo Fit check test above was run by the builder, not by wearers.
+
+Questions:
+
+- Does the figure feel recognizable across sizes and body shapes?
+- Does the language for body features feel respectful and useful?
+- Can someone use a technical sheet to make or alter a garment?
+- How often does Fit check name details correctly across skin tones, lighting and busy backgrounds?
+
+Steps it might involve:
+
+1. Invite a small group of adults who vary in size, skin tone and sewing experience.
+2. Explain what's collected, where it's stored, who can see it and when it's deleted, then get consent. Body features stay optional, and anyone can skip a question or stop.
+3. Ask each person to set up a figure, try a few details and make a technical sheet, on their own phone or tablet.
+4. Ask what felt accurate, what felt off and what was missing.
+5. For Fit check, use photos shared with permission, write down the right answers before running them, and report misses by skin tone and setting.
+6. Have someone who sews review whether the sheet's steps make sense.
+7. Publish what we learned, including what failed, and say what we changed.
+
+What we won't do: ask a model to judge anyone's body type, challenging areas or skin color.
+
 ## Garment library and linework
 
 The linework library comes from the designer's own garment sketches. The sketches were reworked and converted to SVG with AI help (see below). Tops, bottoms, sleeves and details each have filters, such as Sleeveless or Long sleeve for tops. The library has no short-sleeve tops yet.

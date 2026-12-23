@@ -3678,6 +3678,10 @@ function fcRender() {
   var c0 = el('div', 'card'); c0.id = 'fcIntent'; c0.appendChild(el('h3', '', 'In training: camera analysis is planned'));
   c0.appendChild(el('p', 'help small', 'The goal is to point your camera at clothes and have Fit check note the details from your Detail library. Today it only suggests from a photo. Training has not started, and it does not learn from your photos or taps.'));
   c0.appendChild(el('p', 'help small', 'Target to ship camera analysis: April 2027. This is an estimate. It depends on collecting photos with permission across a wide range of skin tones and busy scenes, then training and testing on phones.'));
+  var plan = el('p', 'help small', 'We have a proposed testing plan, not yet run: people of varied sizes and skin tones would try the figure, the language and the technical sheets. ');
+  var planLink = el('a', '', 'Read what we would like to test');
+  planLink.href = 'https://github.com/afro-architect/lookbook-studio-demo-2026#what-wed-like-to-test'; planLink.target = '_blank'; planLink.rel = 'noopener';
+  plan.appendChild(planLink); c0.appendChild(plan);
   P.appendChild(c0);
   var c1 = el('div', 'card'); c1.appendChild(el('h3', '', '1. Turn on the finder'));
   if (fc.status === 'ready') c1.appendChild(el('p', 'help small', 'Ready.'));
