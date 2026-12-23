@@ -8,7 +8,7 @@ Demo repository: `afro-architect/lookbook-studio-demo-2026`
 
 Most garment drawings assume one body. Lookbook Studio starts from the opposite question: how does a design work across a wide range of sizes and body types, and how can a designer show that honestly?
 
-- **Designs shown on many bodies.** The Fitting room has a Body menu (Size 8, Slim, Size 14, Size 18, Size 22, Hourglass, Apple and Pear). Pieces scale to the chosen body, and Width and Height let you fine-tune each piece.
+- **Designs shown on many bodies.** The Fitting room combines size (US 4 to 26), body shape, bra band and cup, skin tone and optional body features. Tops and bottoms follow the figure's width, and you can adjust each piece.
 - **Looks, not single garments.** A designer builds a look, saves it, and compares looks side by side.
 - **Plain pages, owned by the designer.** The lookbook downloads as one HTML file with every page linked together, with nothing to host or sign into.
 - **Pattern information stays honest.** Technical pages label flats and pattern pieces as references, not graded patterns.
@@ -105,18 +105,19 @@ Monica Leslie designed and directs the tool and is responsible for it. Three AI 
 
 | CRediT role | Who | What they did |
 | --- | --- | --- |
-| Conceptualization | Monica | Idea for the tool, the working spaces, and what a lookbook for her garments needs |
-| Resources | Monica | Garment designs, sketches and the pattern inventory |
-| Methodology | Monica | How a look moves from fitting room to lookbook page to technical sheet |
-| Visualization | Monica, Gemini, Perplexity | Monica set the look of the pages and the linework. Gemini reworked the garment linework. Perplexity built the pages to match |
+| Conceptualization | Monica | Idea for the tool: turning styles into technical sheets, and widening access to design for people with few flattering options. Called for size inclusion, optional body features, affirming everyday language, skin tones and undertones, and Fit check |
+| Investigation | Monica | Compiled the common names for body concerns alongside their clinical terms, and supplied reference technical sheets and larger-size fitting guidance |
+| Resources | Monica | Garment designs, sketches, the pattern inventory and reference sheets |
+| Methodology | Monica, Perplexity | Monica defined how a look moves from fitting room to technical sheet, how the figure should follow sizing and body-type conventions, and the choice not to have a model judge body type, challenging areas or skin color. Perplexity proposed and built the technical methods |
+| Visualization | Monica, Gemini, Perplexity | Monica set the look of the pages and linework, directed the figure's volume and relief, and suggested the copper undertone. Gemini reworked the garment linework. Perplexity built the pages and figure to match |
 | Data curation | Monica, Copilot | Monica organized the files. Copilot did batch conversion of the drawings to SVG |
 | Software | Perplexity | Wrote and revised the code |
-| Validation | Monica, Perplexity | Monica tested each version on her phone and laptop. Perplexity ran layout checks at phone and desktop widths |
-| Writing – original draft | Perplexity | First drafts of the on-screen help text |
+| Validation | Monica, Perplexity | Monica tried versions on her own devices and reported fit, proportion, layout and touch problems. Perplexity ran layout checks and the Fit check photo tests |
+| Writing – original draft | Perplexity | First drafts of the on-screen help text and README |
 | Writing – review and editing | Monica | Reviews and edits the words and decides what stays |
 | Supervision and project administration | Monica | Sets the direction and approves each change before it goes live |
 
-Formal analysis, funding acquisition and investigation do not apply to this tool. The same statement is in the app under "Use of AI assistance".
+Formal analysis and funding acquisition do not apply to this tool. The same statement is in the app under "Use of AI assistance".
 
 ## Running it
 
